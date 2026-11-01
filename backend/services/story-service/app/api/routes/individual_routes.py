@@ -3111,12 +3111,11 @@ def download_scene_sketch(
     )
 
 def _run_video_generation_background(job_id: int) -> None:
-    """Run generation using a dedicated database session."""
-    db = SessionLocal()
-    try:
-        VideoGenerationService(db).run_job(job_id)
-    finally:
-        db.close()
+    """Run generation using a dedicated database session (once at a time; picked up again after a server
+    restart, see app/services/job_runner.py)."""
+    from app.services import job_runner
+
+    job_runner.run(job_runner.video_job_key(job_id), job_runner.run_video_job, job_id)
 
 
 @router.post(
@@ -3166,6 +3165,9 @@ def start_video_generation(
             provider="openrouter",
             model_name=request.model_name,
             scene_ids=request.scene_ids,
+            resolution=request.resolution,
+            aspect_ratio=request.aspect_ratio,
+            direction=request.direction,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

@@ -43,6 +43,9 @@ class StartFilmRequest(BaseModel):
     format: str = Field(default="auto", max_length=20)
     review: bool = False
     source_kinds: list[str] = Field(default_factory=list, max_length=10)
+    # the kind of video the page already worked out (POST /analyze): used as it is, not asked again
+    detected: dict[str, str] | None = None
+    resolution: str = Field(default="", max_length=10)
 
 
 class AnalyzeRequest(BaseModel):
@@ -60,22 +63,24 @@ def _fail(exc: OneClickError) -> HTTPException:
 
 
 def _run_film(film_id: int) -> None:
-    """The whole film, in a background task with its own database session."""
-    db = SessionLocal()
-    try:
-        OneClickService(db).run(film_id)
-    finally:
-        db.close()
+    """The whole film, in a background task with its own database session (once at a time; picked up again
+    after a server restart, see app/services/job_runner.py)."""
+    from app.services import job_runner
+
+    job_runner.run(job_runner.film_key(film_id), job_runner.run_film, film_id)
 
 
 @router.get("/options")
-def one_click_options(project_id: int, current_user: CurrentUser, db: Session = Depends(get_db)):
+async def one_click_options(project_id: int, current_user: CurrentUser, db: Session = Depends(get_db)):
     service = OneClickService(db)
     try:
         service._project(current_user, project_id)
     except OneClickError as exc:
         raise _fail(exc) from exc
-    return service.options()
+    from app.services.quick_create_service import video_capabilities
+
+    # with what each video model offers (resolution...), so the person chooses and the price is known
+    return {**service.options(), "video_capabilities": await video_capabilities()}
 
 
 @router.get("")
@@ -105,6 +110,8 @@ def start_film(project_id: int, body: StartFilmRequest, background: BackgroundTa
             fmt=body.format,
             review=body.review,
             source_kinds=body.source_kinds,
+            detected=body.detected,
+            resolution=body.resolution,
         )
     except OneClickError as exc:
         raise _fail(exc) from exc

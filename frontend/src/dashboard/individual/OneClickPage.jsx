@@ -126,7 +126,14 @@ function Generator({ project, options, initialFilm, initialFilms }) {
     length: last?.length || 'short',
     format: 'auto',
     review: Boolean(last?.review),
+    resolution: last?.resolution || '720p',
   });
+  // the resolution follows what the chosen video model offers
+  const sizes = options.videoCaps?.[choice.videoModel]?.resolutions?.length ? options.videoCaps[choice.videoModel].resolutions : ['480p', '720p', '1080p'];
+  useEffect(() => {
+    if (!sizes.includes(choice.resolution)) setChoice((c) => ({ ...c, resolution: sizes.includes('720p') ? '720p' : sizes[0] }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [choice.videoModel, sizes.join(',')]);
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
 
@@ -160,7 +167,7 @@ function Generator({ project, options, initialFilm, initialFilms }) {
     setError('');
     setStarting(true);
     try {
-      const made = await startOneClickFilm(project.id, { prompt: idea, script: withScript, ...settings });
+      const made = await startOneClickFilm(project.id, { prompt: idea, script: withScript, ...settings, detected: settings.format === 'auto' && withScript ? detected : null });
       setFilm(made);
       setFilms((list) => [made, ...list]);
       setPhase('workshop');
@@ -256,6 +263,7 @@ function Generator({ project, options, initialFilm, initialFilms }) {
     length: f.settings.length,
     format: f.settings.formatUsed || f.settings.format || 'auto',
     review: f.settings.review,
+    resolution: f.settings.resolution || '720p',
   });
   const reworks = (f) => f.settings.formatUsed && f.settings.formatUsed !== 'story';
   const scriptOf = (f) => ((f.settings.fromScript || reworks(f)) && f.story ? { title: f.story.title, content: f.story.content, kinds: f.settings.sourceKinds } : null);
@@ -509,6 +517,12 @@ function PromptView({ back, project, options, choice, onChoice, prompt, onPrompt
                 <IconFilm width={15} height={15} aria-hidden="true" />
                 <Pick label="Video model" value={choice.videoModel} onChange={(v) => onChoice({ videoModel: v })} items={options.videoModels.map((m) => ({ value: m.id, label: m.name }))} />
               </span>
+              <Pick
+                label="Resolution"
+                value={choice.resolution}
+                onChange={(v) => onChoice({ resolution: v })}
+                items={(options.videoCaps?.[choice.videoModel]?.resolutions?.length ? options.videoCaps[choice.videoModel].resolutions : ['480p', '720p', '1080p']).map((r) => ({ value: r, label: r }))}
+              />
               <div className={s.segment} role="radiogroup" aria-label="Length">
                 {options.lengths.map((l) => (
                   <button key={l.id} type="button" role="radio" aria-checked={choice.length === l.id} title={l.about} className={cx(s.segmentItem, choice.length === l.id && s.segmentOn)} onClick={() => onChoice({ length: l.id })}>
@@ -925,6 +939,10 @@ function Agent({ film, films, projectId, total, sceneCount, busy, onSend, onOpen
             <div>
               <dt>Video model</dt>
               <dd>{cfg?.videoModelName || '-'}</dd>
+            </div>
+            <div>
+              <dt>Resolution</dt>
+              <dd>{cfg?.resolution || 'Default'}</dd>
             </div>
             <div>
               <dt>Format</dt>

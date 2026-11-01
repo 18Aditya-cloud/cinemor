@@ -8,6 +8,7 @@ import { IconBook, IconCheck, IconFilm, IconImage, IconPlay, IconRefresh, IconSp
 import ConfirmModal from '../ui/ConfirmModal.jsx';
 import Notice from '../ui/Notice.jsx';
 import { useToast } from '../ui/Toast.jsx';
+import { getVideoCapabilities } from '../quickCreate/quickCreateApi.js';
 import CinemorOrb from './CinemorOrb.jsx';
 import { download } from './filmExport.js';
 import {
@@ -189,6 +190,15 @@ function Studio({ projectId, storyId, story }) {
   const [job, setJob] = useState(undefined); // the newest generation job (after this page started or followed one)
   const [clips, setClips] = useState(null);
   const [model, setModel] = useState(VIDEO_MODELS[0].id);
+  // the resolution is always chosen (the price of every clip follows it), from what the model offers
+  const caps = useResource(() => getVideoCapabilities().catch(() => ({})), []);
+  const sizes = caps.data?.[model]?.resolutions?.length ? caps.data[model].resolutions : ['480p', '720p', '1080p'];
+  const [size, setSize] = useState('720p');
+  useEffect(() => {
+    if (!sizes.includes(size)) setSize(sizes.includes('720p') ? '720p' : sizes[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model, sizes.join(',')]);
+  const [direction, setDirection] = useState('');
   const [mode, setMode] = useState('all'); // 'all' | 'selected'
   const [picked, setPicked] = useState(() => new Set());
   const [starting, setStarting] = useState(false);
@@ -285,7 +295,7 @@ function Studio({ projectId, storyId, story }) {
     }
     setStarting(true);
     try {
-      const j = await startAnimation(projectId, storyId, { mode, sceneIds: ids, model });
+      const j = await startAnimation(projectId, storyId, { mode, sceneIds: ids, model, resolution: size, direction });
       setJob(j);
       setPlaying(null);
       toast(mode === 'all' ? 'Making a clip for every scene' : `Making ${ids.length === 1 ? '1 clip' : `${ids.length} clips`}`);
@@ -418,6 +428,33 @@ function Studio({ projectId, storyId, story }) {
                 </option>
               ))}
             </select>
+          </div>
+          <div className={cs.field}>
+            <label htmlFor={`${uid}-size`} className={cs.label}>
+              Resolution
+            </label>
+            <select id={`${uid}-size`} className={cs.input} value={size} onChange={(e) => setSize(e.target.value)} disabled={running || starting}>
+              {sizes.map((r) => (
+                <option key={r} value={r}>
+                  {r === '480p' ? '480p · fast, lowest cost' : r === '1080p' ? '1080p · Full HD, highest cost' : r}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className={cs.field}>
+            <label htmlFor={`${uid}-direction`} className={cs.label}>
+              Extra direction (optional)
+            </label>
+            <textarea
+              id={`${uid}-direction`}
+              className={cs.input}
+              rows={2}
+              maxLength={600}
+              value={direction}
+              onChange={(e) => setDirection(e.target.value)}
+              placeholder="For every clip: e.g. slow, calm camera; warm evening light; no text on screen."
+              disabled={running || starting}
+            />
           </div>
           <div className={a.modes} role="radiogroup" aria-label="Which scenes">
             {[

@@ -49,6 +49,30 @@ async def not_found_as_404(request: Request, exc: ValueError):
     raise exc
 
 
+@app.on_event("startup")
+def resume_unfinished_jobs() -> None:
+    """Videos and films that were being made when the server stopped are picked up again (job_runner.py)."""
+    from app.services.job_runner import start_resumer
+
+    start_resumer()
+
+
+@app.get("/api/debug/client-ip", include_in_schema=False)
+def debug_client_ip(request: Request):
+    """TESTING_MODE only: the IP the rate limits count you as, and the headers it was read from."""
+    from app.core.rate_limit import _client_ip, who_is
+
+    if not settings.TESTING_MODE:
+        return JSONResponse(status_code=404, content={"detail": "Not found."})
+    headers = {k: request.headers.get(k) for k in ("x-forwarded-for", "cf-connecting-ip", "true-client-ip", "x-real-ip")}
+    return {
+        "counted_as": who_is(request),
+        "client_ip": _client_ip(request),
+        "socket_peer": request.client.host if request.client else None,
+        "headers": headers,
+    }
+
+
 app.add_middleware(ActivityActorMiddleware)
 
 # nosniff, frame denial, referrer policy; HSTS + strict CSP outside debug

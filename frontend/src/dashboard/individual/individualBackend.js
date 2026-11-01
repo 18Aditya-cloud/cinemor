@@ -899,10 +899,10 @@ const toJob = (j) =>
     : null;
 
 /** Turn scenes into video clips: mode 'all' | 'selected' (with sceneIds). Runs on the server; poll getAnimationJob. */
-export async function startAnimation(projectId, storyId, { mode = 'all', sceneIds = null, model }) {
+export async function startAnimation(projectId, storyId, { mode = 'all', sceneIds = null, model, resolution = '', direction = '' }) {
   const job = await request(`${S(projectId, storyId)}/video-generation`, {
     method: 'POST',
-    body: { story_id: Number(storyId), project_id: Number(projectId), generation_mode: mode, scene_ids: mode === 'selected' ? sceneIds : null, provider: 'openrouter', model_name: model },
+    body: { story_id: Number(storyId), project_id: Number(projectId), generation_mode: mode, scene_ids: mode === 'selected' ? sceneIds : null, provider: 'openrouter', model_name: model, resolution: resolution || null, direction: direction.trim() || null },
   });
   return toJob(job);
 }
@@ -983,6 +983,7 @@ const toFilm = (f) => ({
     imageModel: f.settings?.image_model || '',
     videoModel: f.settings?.video_model || '',
     videoModelName: f.settings?.video_model_name || f.settings?.video_model || '',
+    resolution: f.settings?.resolution || '',
     length: f.settings?.length || 'medium',
     style: f.settings?.style || '',
     language: f.settings?.language || 'English',
@@ -1029,6 +1030,8 @@ export async function getOneClickOptions(projectId) {
     styles: o.styles || [],
     languages: o.languages || [],
     formats: o.formats || [{ id: 'auto', label: 'Auto', about: '' }],
+    // per video model: { resolutions, ratios, durations }
+    videoCaps: o.video_capabilities || {},
   };
 }
 /** The project's films, newest first (without their scenes). */
@@ -1036,7 +1039,7 @@ export const listOneClickFilms = async (projectId) => (await request(OC(projectI
 /** One film with its scenes, sketches and clips. */
 export const getOneClickFilm = async (projectId, filmId) => toFilm(await request(`${OC(projectId)}/${Number(filmId)}`));
 /** Start a film: an idea, and/or a script (its text). It is made on the server; poll getOneClickFilm. */
-export async function startOneClickFilm(projectId, { prompt = '', script = null, textModel, imageModel = '', videoModel, length, style, language, format = 'auto', review = false }) {
+export async function startOneClickFilm(projectId, { prompt = '', script = null, textModel, imageModel = '', videoModel, length, style, language, format = 'auto', review = false, resolution = '', detected = null }) {
   const film = await request(OC(projectId), {
     method: 'POST',
     body: {
@@ -1052,6 +1055,9 @@ export async function startOneClickFilm(projectId, { prompt = '', script = null,
       format,
       review,
       source_kinds: script?.kinds || [],
+      resolution,
+      // what /analyze already found: the server uses it instead of asking the AI again
+      detected: detected?.format ? { format: detected.format, title: detected.title || '', reason: detected.reason || '' } : null,
     },
   });
   return toFilm(film);
@@ -1063,7 +1069,19 @@ export async function readOneClickSource(projectId, file) {
   return request(`${OC(projectId)}/source`, { method: 'POST', body: form });
 }
 /** Which kind of video fits the material: { format, label, title, reason }. */
-export const analyzeOneClickSource = (projectId, { text = '', prompt = '' }) => request(`${OC(projectId)}/analyze`, { method: 'POST', body: { text, prompt } });
+// the same material asked about again (a page shown twice, React's development double-run) is answered from here,
+// so the AI is asked once per material
+const analyzed = new Map();
+export const analyzeOneClickSource = (projectId, { text = '', prompt = '' }) => {
+  const key = `${projectId}\u0000${text}\u0000${prompt}`;
+  if (!analyzed.has(key)) {
+    const ask = request(`${OC(projectId)}/analyze`, { method: 'POST', body: { text, prompt } });
+    analyzed.set(key, ask);
+    ask.catch(() => analyzed.delete(key));
+    if (analyzed.size > 30) analyzed.delete(analyzed.keys().next().value);
+  }
+  return analyzed.get(key);
+};
 /** After checking the script (maybe edited): go on making the film. */
 export const continueOneClickFilm = async (projectId, filmId, { title = null, content = null } = {}) =>
   toFilm(await request(`${OC(projectId)}/${Number(filmId)}/continue`, { method: 'POST', body: { title, content } }));

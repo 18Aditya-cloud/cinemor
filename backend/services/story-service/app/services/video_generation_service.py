@@ -546,6 +546,24 @@ Do not render captions, subtitles, watermarks, or UI elements.
 
 
 
+    PREFERRED_RESOLUTIONS = ["720p", "768p", "480p", "1080p", "2K"]
+
+    @classmethod
+    def _choose_resolution(cls, model_info: dict, wanted: str | None) -> str | None:
+        """The resolution the person chose when the model offers it, else a fixed sensible default (never unset when
+        the model lists its resolutions, so the price of every clip is known)."""
+        supported = model_info.get("supported_resolutions") or []
+        if wanted and (not supported or wanted in supported):
+            return wanted
+        return next((v for v in cls.PREFERRED_RESOLUTIONS if v in supported), supported[0] if supported else None)
+
+    @staticmethod
+    def _choose_ratio(model_info: dict, wanted: str | None) -> str | None:
+        supported = model_info.get("supported_aspect_ratios") or []
+        if wanted and (not supported or wanted in supported):
+            return wanted
+        return "16:9" if "16:9" in supported else supported[0] if supported else None
+
     @staticmethod
 
     def _extract_last_frame(
@@ -662,698 +680,449 @@ Do not render captions, subtitles, watermarks, or UI elements.
 
 
 
+        # A job picked up again after a restart keeps its first start time; every clip it already has is reused.
         job.status = "planning"
-
-        job.started_at = datetime.now(timezone.utc)
-
+        job.started_at = job.started_at or datetime.now(timezone.utc)
         job.error_message = None
-
         self.db.commit()
 
+        from app.services.job_runner import heartbeat
 
+        beat = heartbeat(VideoGenerationJob, job_id)
+        settings_of_job = dict(job.job_metadata or {})
 
         try:
-
             scenes = self.get_storyboard_scenes(
-
                 story_id=job.story_id,
-
                 scene_ids=job.scene_ids,
-
             )
-
-
 
             model_info = await client.get_model(job.model_name)
 
-
-
             job.status = "generating"
-
             self.db.commit()
 
-
-
             previous_clip = None
-
             completed = 0
-
             failed = 0
             generated_clip_ids = []
 
-
+            # the clips this job made before (when it is picked up again after a restart)
+            earlier: dict[int, SceneVideoClip] = {}
+            for old in (
+                self.db.query(SceneVideoClip)
+                .filter(SceneVideoClip.scene_id.in_([s.id for s in scenes] or [0]))
+                .order_by(SceneVideoClip.id.asc())
+                .all()
+            ):
+                if (old.generation_metadata or {}).get("job_id") == job.id:
+                    earlier[old.scene_id] = old
 
             for index, scene in enumerate(scenes, start=1):
-
                 clip = None
-
-
+                beat()
 
                 try:
-
                     storyboard = (
-
                         self.db.query(StoryBoard)
-
                         .filter(StoryBoard.id == scene.story_board_id)
-
                         .first()
-
                     )
-
-
 
                     if storyboard is None:
-
                         raise ValueError(
-
                             f"Storyboard not found for scene {scene.id}."
-
                         )
 
-
+                    old = earlier.get(scene.id)
+                    if old is not None and old.status == "generated" and old.storage_key:
+                        old_path = (storage.storage_dir / old.storage_key).resolve()
+                        if storage.storage_dir.resolve() in old_path.parents and old_path.is_file():
+                            # already made and paid for: keep it
+                            previous_clip = old
+                            completed += 1
+                            generated_clip_ids.append(old.id)
+                            continue
 
                     dialogue = self._extract_dialogue_text(scene)
-
                     prompt = self._build_scene_prompt(scene)
-
-
+                    extra = (settings_of_job.get("direction") or "").strip()
+                    if extra:
+                        prompt = f"{prompt}\n\nDirection from the creator: {extra[:600]}"
 
                     references = self._get_scene_image_references(
-
                         scene=scene,
-
                         storyboard_id=storyboard.id,
-
                     )
 
-
-
-                    # Increment the version for each regenerated scene.
-
-                    latest = (
-
-                        self.db.query(SceneVideoClip)
-
-                        .filter(SceneVideoClip.scene_id == scene.id)
-
-                        .order_by(SceneVideoClip.version.desc())
-
-                        .first()
-
-                    )
-
-
-
-                    version = (latest.version + 1) if latest else 1
-
-
-
-                    clip = SceneVideoClip(
-
-                        scene_id=scene.id,
-
-                        clip_number=index,
-
-                        title=scene.title or f"Scene {index}",
-
-                        scene_description=(
-
-                            scene.visual_description
-
-                            or scene.summary
-
-                            or ""
-
-                        ),
-
-                        dialogue_text=dialogue,
-
-                        prompt=prompt,
-
-                        provider="openrouter",
-
-                        model_name=job.model_name,
-
-                        status="generating",
-
-                        version=version,
-
-                        generation_metadata={
-
-                            "job_id": job.id,
-
-                            "story_id": job.story_id,
-
-                            "storyboard_id": storyboard.id,
-
-                            "reference_image_count": len(references),
-
-                        },
-
-                    )
-
-
-
-                    self.db.add(clip)
-
-                    self.db.commit()
-
-                    self.db.refresh(clip)
-
-
-
-                    duration = self._choose_duration(
-
-                        model_info,
-
-                        dialogue,
-
-                        scene,
-
-                    )
-
-                    clip.planned_duration_seconds = duration
-
-                    self.db.commit()
-
-
-
-                    # Use the previous clip's last frame for continuity. For the
-                    # first clip (or if continuation is unavailable), use the
-                    # generated scene sketch as the opening frame when supported.
-                    supported_frames = model_info.get("supported_frame_images") or []
-                    frame_images = []
-                    previous_clip_id = None
-
-                    if (
-                        previous_clip is not None
-                        and previous_clip.storage_key
-                        and "first_frame" in supported_frames
-                    ):
-                        previous_video_path = (
-                            storage.storage_dir / previous_clip.storage_key
-                        ).resolve()
-
-                        if (
-                            storage.storage_dir.resolve() in previous_video_path.parents
-                            and previous_video_path.is_file()
-                        ):
-                            previous_frame_path = storage.continuation_frame_path(
-                                project_id=job.project_id or 0,
-                                story_id=job.story_id,
-                                scene_id=previous_clip.scene_id,
-                                clip_id=previous_clip.id,
-                            )
-
-                            if previous_frame_path.is_file():
-                                frame_images = [
-                                    {
-                                        "type": "image_url",
-                                        "image_url": {
-                                            "url": self._image_path_to_data_url(
-                                                previous_frame_path
-                                            )
-                                        },
-                                        "frame_type": "first_frame",
-                                    }
-                                ]
-                                previous_clip_id = previous_clip.id
-
-                    # Scene sketch is the first-frame fallback. It is generated
-                    # by the existing sketch pipeline, which has access to the
-                    # character/location master references.
-                    if not frame_images and "first_frame" in supported_frames:
-                        latest_scene_sketch = (
-                            self.db.query(SceneSketch)
-                            .filter(
-                                SceneSketch.scene_id == scene.id,
-                                SceneSketch.status == "generated",
-                            )
-                            .order_by(SceneSketch.created_at.desc())
+                    provider_job_id = None
+                    if old is not None and old.status in ("generating", "generated") and (old.generation_metadata or {}).get("provider_job_id"):
+                        # sent to the video model before the restart (or made, but its file is gone): wait for /
+                        # download that same job again, never send it again
+                        clip = old
+                        provider_job_id = (old.generation_metadata or {}).get("provider_job_id")
+                    else:
+                        # Increment the version for each regenerated scene.
+                        latest = (
+                            self.db.query(SceneVideoClip)
+                            .filter(SceneVideoClip.scene_id == scene.id)
+                            .order_by(SceneVideoClip.version.desc())
                             .first()
                         )
-
-                        if latest_scene_sketch and latest_scene_sketch.storage_key:
-                            sketch_storage = SceneSketchStorage()
-                            sketch_data_url = SceneSketchService._image_to_data_url(
-                                sketch_storage.storage_dir,
-                                latest_scene_sketch.storage_key,
-                                latest_scene_sketch.mime_type,
-                            )
-                            if sketch_data_url:
-                                frame_images = [
-                                    {
-                                        "type": "image_url",
-                                        "image_url": {"url": sketch_data_url},
-                                        "frame_type": "first_frame",
-                                    }
-                                ]
-
-                    # Reference-image support is model-specific.
-
-                    supported_reference_types = (
-
-                        model_info.get("supported_input_reference_types")
-
-                        or model_info.get("supported_input_references")
-
-                        or []
-
-                    )
-
-
-
-                    supports_input_references = bool(supported_reference_types)
-
-
-
-                    input_references = (
-
-                        self._format_video_references(references)
-
-                        if supports_input_references
-
-                        else []
-
-                    )
-
-
-
-                    # Do not send duplicate images if the continuation
-
-                    # frame is already supplied separately.
-
-                    if frame_images:
-
-                        continuation_url = (
-
-                            frame_images[0]["image_url"]["url"]
-
+                        version = (latest.version + 1) if latest else 1
+                        clip = SceneVideoClip(
+                            scene_id=scene.id,
+                            clip_number=index,
+                            title=scene.title or f"Scene {index}",
+                            scene_description=(
+                                scene.visual_description
+                                or scene.summary
+                                or ""
+                            ),
+                            dialogue_text=dialogue,
+                            prompt=prompt,
+                            provider="openrouter",
+                            model_name=job.model_name,
+                            status="generating",
+                            version=version,
+                            generation_metadata={
+                                "job_id": job.id,
+                                "story_id": job.story_id,
+                                "storyboard_id": storyboard.id,
+                                "reference_image_count": len(references),
+                            },
                         )
+                        self.db.add(clip)
+                        self.db.commit()
+                        self.db.refresh(clip)
 
-                        input_references = [
-
-                            item
-
-                            for item in input_references
-
-                            if item.get("image_url", {}).get("url")
-
-                            != continuation_url
-
-                        ]
-
-
-
-                    supported_resolutions = model_info.get("supported_resolutions") or []
-
-
-
-                    preferred_resolutions = ["720p", "768p", "480p", "1080p", "2K"]
-
-                    resolution = next(
-
-                        (
-
-                            value
-
-                            for value in preferred_resolutions
-
-                            if value in supported_resolutions
-
-                        ),
-
-                        supported_resolutions[0] if supported_resolutions else None,
-
+                    duration = clip.planned_duration_seconds or self._choose_duration(
+                        model_info,
+                        dialogue,
+                        scene,
                     )
-
-
-
-                    supported_ratios = model_info.get("supported_aspect_ratios") or []
-
-                    aspect_ratio = (
-
-                        "16:9"
-
-                        if "16:9" in supported_ratios
-
-                        else supported_ratios[0] if supported_ratios else None
-
-                    )
-
-
-
-                    audio_capability = model_info.get("generate_audio")
-
-                    if "heygen/heygen-video-1" in job.model_name:
-                        generate_audio = None  # Omit this parameter for HeyGen
-                    else:
-                        generate_audio = (
-                            audio_capability
-                            if isinstance(audio_capability, bool)
-                            else None
-                        )
-
-
-
-                    submission = await client.submit_video(
-
-                        model=job.model_name,
-
-                        prompt=prompt,
-
-                        duration=duration,
-
-                        aspect_ratio=aspect_ratio,
-
-                        resolution=resolution,
-
-                        generate_audio=generate_audio,
-
-                        frame_images=frame_images or None,
-
-                        input_references=input_references or None,
-
-                    )
-
-
-
-                    clip.previous_clip_id = previous_clip_id
-
-                    clip.generation_metadata = {
-
-                        **(clip.generation_metadata or {}),
-
-                        "provider_job_id": submission["id"],
-
-                        "provider_status": submission.get("status"),
-
-                    }
-
+                    clip.planned_duration_seconds = duration
                     self.db.commit()
 
+                    if not provider_job_id:
+                        # Use the previous clip's last frame for continuity. For the
+                        # first clip (or if continuation is unavailable), use the
+                        # generated scene sketch as the opening frame when supported.
+                        supported_frames = model_info.get("supported_frame_images") or []
+                        frame_images = []
+                        previous_clip_id = None
 
+                        if (
+                            previous_clip is not None
+                            and previous_clip.storage_key
+                            and "first_frame" in supported_frames
+                        ):
+                            previous_video_path = (
+                                storage.storage_dir / previous_clip.storage_key
+                            ).resolve()
 
-                    result = await client.poll_job(submission["id"])
+                            if (
+                                storage.storage_dir.resolve() in previous_video_path.parents
+                                and previous_video_path.is_file()
+                            ):
+                                previous_frame_path = storage.continuation_frame_path(
+                                    project_id=job.project_id or 0,
+                                    story_id=job.story_id,
+                                    scene_id=previous_clip.scene_id,
+                                    clip_id=previous_clip.id,
+                                )
 
+                                if previous_frame_path.is_file():
+                                    frame_images = [
+                                        {
+                                            "type": "image_url",
+                                            "image_url": {
+                                                "url": self._image_path_to_data_url(
+                                                    previous_frame_path
+                                                )
+                                            },
+                                            "frame_type": "first_frame",
+                                        }
+                                    ]
+                                    previous_clip_id = previous_clip.id
 
+                        # Scene sketch is the first-frame fallback. It is generated
+                        # by the existing sketch pipeline, which has access to the
+                        # character/location master references.
+                        if not frame_images and "first_frame" in supported_frames:
+                            latest_scene_sketch = (
+                                self.db.query(SceneSketch)
+                                .filter(
+                                    SceneSketch.scene_id == scene.id,
+                                    SceneSketch.status == "generated",
+                                )
+                                .order_by(SceneSketch.created_at.desc())
+                                .first()
+                            )
+
+                            if latest_scene_sketch and latest_scene_sketch.storage_key:
+                                sketch_storage = SceneSketchStorage()
+                                sketch_data_url = SceneSketchService._image_to_data_url(
+                                    sketch_storage.storage_dir,
+                                    latest_scene_sketch.storage_key,
+                                    latest_scene_sketch.mime_type,
+                                )
+                                if sketch_data_url:
+                                    frame_images = [
+                                        {
+                                            "type": "image_url",
+                                            "image_url": {"url": sketch_data_url},
+                                            "frame_type": "first_frame",
+                                        }
+                                    ]
+
+                        # Reference-image support is model-specific.
+                        supported_reference_types = (
+                            model_info.get("supported_input_reference_types")
+                            or model_info.get("supported_input_references")
+                            or []
+                        )
+                        input_references = (
+                            self._format_video_references(references)
+                            if supported_reference_types
+                            else []
+                        )
+
+                        # Do not send duplicate images if the continuation
+                        # frame is already supplied separately.
+                        if frame_images:
+                            continuation_url = frame_images[0]["image_url"]["url"]
+                            input_references = [
+                                item
+                                for item in input_references
+                                if item.get("image_url", {}).get("url") != continuation_url
+                            ]
+
+                        resolution = self._choose_resolution(model_info, settings_of_job.get("resolution"))
+                        aspect_ratio = self._choose_ratio(model_info, settings_of_job.get("aspect_ratio"))
+
+                        audio_capability = model_info.get("generate_audio")
+                        if "heygen/heygen-video-1" in job.model_name:
+                            generate_audio = None  # Omit this parameter for HeyGen
+                        else:
+                            generate_audio = (
+                                audio_capability
+                                if isinstance(audio_capability, bool)
+                                else None
+                            )
+
+                        submission = await client.submit_video(
+                            model=job.model_name,
+                            prompt=prompt,
+                            duration=duration,
+                            aspect_ratio=aspect_ratio,
+                            resolution=resolution,
+                            generate_audio=generate_audio,
+                            frame_images=frame_images or None,
+                            input_references=input_references or None,
+                        )
+                        provider_job_id = submission["id"]
+
+                        # saved BEFORE waiting: after a restart this job is only checked again, never sent again
+                        clip.previous_clip_id = previous_clip_id
+                        clip.generation_metadata = {
+                            **(clip.generation_metadata or {}),
+                            "provider_job_id": provider_job_id,
+                            "provider_status": submission.get("status"),
+                            "resolution": resolution,
+                            "aspect_ratio": aspect_ratio,
+                        }
+                        self.db.commit()
+
+                    if not provider_job_id:
+                        raise OpenRouterVideoError("This clip has no video job to wait for.")
+
+                    result = await client.poll_job(provider_job_id, interval_seconds=8, max_wait_seconds=2400, on_wait=beat)
 
                     output_path = storage.video_path(
-
                         project_id=job.project_id or 0,
-
                         story_id=job.story_id,
-
                         scene_id=scene.id,
-
                         clip_id=clip.id,
-
                     )
 
-
-
-                    await client.download_video(
-
-                        result,
-
-                        str(output_path),
-
-                    )
-
-
+                    await client.download_with_retry(result, str(output_path))
 
                     frame_path = storage.continuation_frame_path(
-
                         project_id=job.project_id or 0,
-
                         story_id=job.story_id,
-
                         scene_id=scene.id,
-
                         clip_id=clip.id,
-
                     )
-
-
 
                     frame_extracted = await asyncio.to_thread(
-
                         self._extract_last_frame,
-
                         output_path,
-
                         frame_path,
-
                     )
 
+                    actual = duration
+                    try:
+                        from app.services.clip_joiner import probe
 
+                        actual = round(probe(output_path)[0], 2)
+                    except Exception:  # noqa: BLE001 - keep the planned length
+                        pass
 
                     clip.storage_key = storage.relative_key(output_path)
-
                     clip.mime_type = "video/mp4"
-
                     clip.file_size_bytes = output_path.stat().st_size
-
-                    clip.actual_duration_seconds = duration
-
+                    clip.actual_duration_seconds = actual
                     clip.status = "generated"
-
                     clip.error_message = None
 
-
-
                     if frame_extracted:
-
                         clip.continuation_frame_key = (
-
                             frame_path.resolve()
-
                             .relative_to(storage.storage_dir)
-
                             .as_posix()
-
                         )
 
-
-
                     clip.generation_metadata = {
-
                         **(clip.generation_metadata or {}),
-
                         "frame_extracted": frame_extracted,
-
                     }
-
-
 
                     self.db.commit()
 
-
-
                     previous_clip = clip
-
                     completed += 1
                     generated_clip_ids.append(clip.id)
 
-
-
                 except Exception as exc:
-
                     self.db.rollback()
-
-
-
                     failed += 1
-
                     logging.exception(
-
                         "Video generation failed for scene %s",
-
                         scene.id,
-
                     )
 
-
-
                     if clip is not None:
-
                         failed_clip = (
-
                             self.db.query(SceneVideoClip)
-
                             .filter(SceneVideoClip.id == clip.id)
-
                             .first()
-
                         )
-
-
-
                         if failed_clip is not None:
-
                             failed_clip.status = "failed"
-
                             failed_clip.error_message = str(exc)[:4000]
-
                             self.db.commit()
-
-
-
 
                 job = (
                     self.db.query(VideoGenerationJob)
                     .filter(VideoGenerationJob.id == job_id)
                     .first()
                 )
-
                 if job is not None:
                     job.completed_scenes = completed
                     job.failed_scenes = failed
-                    job.error_message = None
-
-                    # Assemble only when every scene generated successfully.
-                    if failed == 0 and completed == len(scenes) and completed > 0:
-                        try:
-                            clip_by_id = {
-                                clip.id: clip
-                                for clip in (
-                                    self.db.query(SceneVideoClip)
-                                    .filter(
-                                        SceneVideoClip.id.in_(generated_clip_ids),
-                                        SceneVideoClip.status == "generated",
-                                    )
-                                    .all()
-                                )
-                            }
-
-                            # Preserve storyboard order using the generation sequence.
-                            ordered_clips = [
-                                clip_by_id[clip_id]
-                                for clip_id in generated_clip_ids
-                                if clip_id in clip_by_id
-                            ]
-
-                            if len(ordered_clips) != len(scenes):
-                                raise VideoAssemblyError(
-                                    "Not every generated scene clip could be found."
-                                )
-
-                            clip_paths = []
-
-                            for clip in ordered_clips:
-                                if not clip.storage_key:
-                                    raise VideoAssemblyError(
-                                        f"Clip {clip.id} has no storage key."
-                                    )
-
-                                clip_path = (
-                                    storage.storage_dir / clip.storage_key
-                                ).resolve()
-
-                                if (
-                                    storage.storage_dir.resolve() not in clip_path.parents
-                                    or not clip_path.is_file()
-                                ):
-                                    raise VideoAssemblyError(
-                                        f"Video file missing for clip {clip.id}."
-                                    )
-
-                                clip_paths.append(str(clip_path))
-
-                            assembler = VideoAssemblyService()
-                            output_path = assembler.assemble(
-                                clip_paths,
-                                output_filename=f"story_{job.story_id}_job_{job.id}.mp4",
-                            )
-
-                            # Store a path relative to the assembly output directory.
-                            job.output_storage_key = (
-                                output_path.resolve()
-                                .relative_to(assembler.output_dir.resolve())
-                                .as_posix()
-                            )
-                            job.status = "completed"
-
-                        except Exception as exc:
-                            logging.exception(
-                                "Automatic video assembly failed for job %s",
-                                job.id,
-                            )
-                            job.status = "failed"
-                            job.error_message = (
-                                f"All scenes generated, but video assembly failed: {exc}"
-                            )[:4000]
-
-                    else:
-                        job.status = "failed"
-                        job.error_message = (
-                            f"{failed} scene(s) failed; final video was not assembled."
-                            if failed
-                            else "Not all scenes completed; final video was not assembled."
-                        )
-
-                    job.completed_at = datetime.now(timezone.utc)
-                    self.db.commit()
-
-
-
-
-                if job is not None:
-
-                    job.completed_scenes = completed
-
-                    job.failed_scenes = failed
-
                     job.status = "generating"
-
                     self.db.commit()
 
-
-
+            # ---------------------------------------------------------------- every scene has been tried
             job = (
-
                 self.db.query(VideoGenerationJob)
-
                 .filter(VideoGenerationJob.id == job_id)
-
                 .first()
-
             )
 
-
-
             if job is not None:
-
                 job.completed_scenes = completed
-
                 job.failed_scenes = failed
+                job.error_message = None
 
-                job.status = (
+                # Assemble only when every scene generated successfully.
+                if failed == 0 and completed == len(scenes) and completed > 0:
+                    job.status = "assembling"
+                    self.db.commit()
+                    try:
+                        clip_by_id = {
+                            clip.id: clip
+                            for clip in (
+                                self.db.query(SceneVideoClip)
+                                .filter(
+                                    SceneVideoClip.id.in_(generated_clip_ids),
+                                    SceneVideoClip.status == "generated",
+                                )
+                                .all()
+                            )
+                        }
 
-                    "completed"
+                        # Preserve storyboard order using the generation sequence.
+                        ordered_clips = [
+                            clip_by_id[clip_id]
+                            for clip_id in generated_clip_ids
+                            if clip_id in clip_by_id
+                        ]
 
-                    if completed > 0
+                        if len(ordered_clips) != len(scenes):
+                            raise VideoAssemblyError(
+                                "Not every generated scene clip could be found."
+                            )
 
-                    else "failed"
+                        clip_paths = []
+                        for clip in ordered_clips:
+                            if not clip.storage_key:
+                                raise VideoAssemblyError(
+                                    f"Clip {clip.id} has no storage key."
+                                )
+                            clip_path = (
+                                storage.storage_dir / clip.storage_key
+                            ).resolve()
+                            if (
+                                storage.storage_dir.resolve() not in clip_path.parents
+                                or not clip_path.is_file()
+                            ):
+                                raise VideoAssemblyError(
+                                    f"Video file missing for clip {clip.id}."
+                                )
+                            clip_paths.append(str(clip_path))
 
-                )
+                        assembler = VideoAssemblyService()
+                        size = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (720, 720)}.get(
+                            settings_of_job.get("aspect_ratio") or "16:9", (1280, 720)
+                        )
+                        output_path = await asyncio.to_thread(
+                            assembler.assemble,
+                            clip_paths,
+                            f"story_{job.story_id}_job_{job.id}.mp4",
+                            resolution=size,
+                        )
 
-                job.error_message = (
+                        # Store a path relative to the assembly output directory.
+                        job.output_storage_key = (
+                            output_path.resolve()
+                            .relative_to(assembler.output_dir.resolve())
+                            .as_posix()
+                        )
+                        job.status = "completed"
 
-                    f"{failed} scene(s) failed."
+                    except Exception as exc:
+                        logging.exception(
+                            "Automatic video assembly failed for job %s",
+                            job.id,
+                        )
+                        job.status = "failed"
+                        job.error_message = (
+                            f"All scenes generated, but video assembly failed: {exc}"
+                        )[:4000]
 
-                    if failed
-
-                    else None
-
-                )
+                else:
+                    # some scenes were filmed: they stay usable one by one (the job counts as done)
+                    job.status = "completed" if completed > 0 else "failed"
+                    job.error_message = (
+                        f"{failed} scene(s) failed; final video was not assembled."
+                        if failed
+                        else "Not all scenes completed; final video was not assembled."
+                    )
 
                 job.completed_at = datetime.now(timezone.utc)
-
                 self.db.commit()
-
-
 
         except Exception as exc:
 
@@ -1410,6 +1179,9 @@ Do not render captions, subtitles, watermarks, or UI elements.
         scene_ids: Sequence[int] | None = None,
 
         project_id: int | None = None,
+        resolution: str | None = None,
+        aspect_ratio: str | None = None,
+        direction: str | None = None,
 
     ) -> VideoGenerationJob:
 
@@ -1563,7 +1335,16 @@ Do not render captions, subtitles, watermarks, or UI elements.
 
             model_name=model_name,
 
-            job_metadata={},
+            # what the person chose: resolution and ratio (used when the model offers them) and extra direction
+            job_metadata={
+                k: v
+                for k, v in {
+                    "resolution": (resolution or "").strip()[:10] or None,
+                    "aspect_ratio": (aspect_ratio or "").strip()[:10] or None,
+                    "direction": (direction or "").strip()[:1000] or None,
+                }.items()
+                if v
+            },
 
         )
 

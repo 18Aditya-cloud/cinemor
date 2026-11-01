@@ -13,6 +13,10 @@ class VideoGenerationRequest(BaseModel):
     scene_ids: list[int] | None = None
     provider: Literal["openrouter"] = "openrouter"
     model_name: str = "heygen/heygen-video-1"
+    # the person's choices: used when the model offers them (otherwise a fixed default, never left unset)
+    resolution: str | None = Field(default=None, max_length=10)
+    aspect_ratio: str | None = Field(default=None, max_length=10)
+    direction: str | None = Field(default=None, max_length=1000)
 
     @model_validator(mode="after")
     def validate_scene_selection(self):

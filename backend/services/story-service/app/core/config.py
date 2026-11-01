@@ -186,6 +186,17 @@ class Settings(BaseSettings):
     # IP for rate limiting from the right end of X-Forwarded-For.
     TRUSTED_PROXY_HOPS: int = 0
 
+    # A header the hosting platform sets to the visitor's real IP, which visitors cannot fake
+    # (e.g. "cf-connecting-ip" or "true-client-ip" behind Cloudflare). Empty: not used.
+    # On Render (the RENDER environment variable is set there) these are tried automatically,
+    # then the right-most X-Forwarded-For entry. Check what the server sees at
+    # GET /api/debug/client-ip (TESTING_MODE only).
+    CLIENT_IP_HEADER: str = ""
+
+    # Team testing: the per-minute and per-day limits are 10x looser, and GET /api/debug/client-ip
+    # answers. Set to false for the public launch.
+    TESTING_MODE: bool = False
+
     @property
     def cors_origins(self) -> list[str]:
         return [

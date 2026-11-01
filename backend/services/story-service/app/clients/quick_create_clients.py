@@ -118,8 +118,11 @@ def _error_text(response: httpx.Response) -> str:
 
 
 # ------------------------------------------------------------------ pictures
+IMAGE_RESOLUTIONS = ["1K", "2K", "4K"]
+
+
 async def generate_images(
-    *, model_id: str, prompt: str, aspect_ratio: str, count: int, references: list[str] | None = None
+    *, model_id: str, prompt: str, aspect_ratio: str, count: int, references: list[str] | None = None, resolution: str = "1K"
 ) -> list[tuple[bytes, str]]:
     """
     Make up to `count` pictures. Returns [(bytes, media type)]; a provider may return fewer than asked.
@@ -129,7 +132,7 @@ async def generate_images(
         "model": model_id,
         "prompt": prompt,
         "aspect_ratio": aspect_ratio,
-        "resolution": "1K",
+        "resolution": resolution if resolution in IMAGE_RESOLUTIONS else "1K",  # always set: the price follows it
         "output_format": "png",
         "n": count,
     }

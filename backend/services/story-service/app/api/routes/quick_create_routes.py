@@ -60,6 +60,7 @@ class PictureRequest(BaseModel):
     details: dict[str, str] = Field(default_factory=dict)
     improve: bool = False
     references: list[str] = Field(default_factory=list, max_length=4)
+    resolution: str = Field(default="1K", max_length=4)
 
 
 class DeleteRequest(BaseModel):
@@ -90,6 +91,16 @@ class ShortVideoRequest(BaseModel):
     aspect_ratio: str = Field(default="9:16", max_length=10)
     language: str = Field(default="English", max_length=50)
     sound: bool = True
+    resolution: str = Field(default="", max_length=10)
+
+
+@router.get("/video-capabilities")
+async def get_video_capabilities(current_user: CurrentUser, db: Session = Depends(get_db)):
+    """What each video model offers (resolutions, ratios, lengths): the Animation module's resolution choice."""
+    from app.services.quick_create_service import video_capabilities
+
+    _service(db, current_user)
+    return {"models": await video_capabilities()}
 
 
 @router.get("/options")
@@ -111,6 +122,7 @@ async def create_pictures(body: PictureRequest, current_user: CurrentUser, db: S
             details=body.details,
             improve=body.improve,
             references=body.references,
+            resolution=body.resolution,
         )
     except QuickCreateError as exc:
         raise _fail(exc) from exc
@@ -142,11 +154,10 @@ def use_story_version(item_id: int, body: VersionRequest, current_user: CurrentU
 
 
 def _run_avatar_video(item_id: int) -> None:
-    db = SessionLocal()
-    try:
-        QuickCreateService(db).run_avatar_video(item_id)
-    finally:
-        db.close()
+    """Once at a time; picked up again after a server restart (app/services/job_runner.py)."""
+    from app.services import job_runner
+
+    job_runner.run(job_runner.quick_key(item_id), job_runner.run_quick_creation, item_id)
 
 
 @router.post("/avatar-videos", status_code=status.HTTP_202_ACCEPTED, dependencies=[_make_limit])
@@ -157,8 +168,10 @@ async def create_avatar_video(
     script: str = Form(..., min_length=1, max_length=LIMITS["script"]),
     model_id: str = Form(..., min_length=1, max_length=200),
     aspect_ratio: str = Form("9:16", max_length=10),
-    language: str = Form("English", max_length=50),
+    language: str = Form("", max_length=50),  # "" = speak the script as written (no translation),
     voice_style: str = Form("", max_length=300),
+    resolution: str = Form("", max_length=10),
+    details: str = Form("", max_length=600),
     consent: bool = Form(False),
     db: Session = Depends(get_db),
 ):
@@ -175,6 +188,8 @@ async def create_avatar_video(
             aspect_ratio=aspect_ratio,
             language=language,
             voice_style=voice_style,
+            resolution=resolution,
+            details=details,
         )
     except QuickCreateError as exc:
         raise _fail(exc) from exc
@@ -199,11 +214,10 @@ async def create_audio(body: AudioRequest, current_user: CurrentUser, db: Sessio
 
 
 def _run_short_video(item_id: int) -> None:
-    db = SessionLocal()
-    try:
-        QuickCreateService(db).run_short_video(item_id)
-    finally:
-        db.close()
+    """Once at a time; picked up again after a server restart (app/services/job_runner.py)."""
+    from app.services import job_runner
+
+    job_runner.run(job_runner.quick_key(item_id), job_runner.run_quick_creation, item_id)
 
 
 @router.post("/short-videos", status_code=status.HTTP_202_ACCEPTED, dependencies=[_make_limit])
@@ -217,6 +231,7 @@ def create_short_video(body: ShortVideoRequest, background: BackgroundTasks, cur
             aspect_ratio=body.aspect_ratio,
             language=body.language,
             sound=body.sound,
+            resolution=body.resolution,
         )
     except QuickCreateError as exc:
         raise _fail(exc) from exc

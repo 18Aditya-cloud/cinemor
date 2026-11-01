@@ -50,6 +50,11 @@ VIDEO_KINDS = ("avatar_video", "short_video")  # made in the background: not del
 # how much one person may make in a day (the providers are paid per use)
 DAILY_LIMITS = {"picture": 60, "story": 40, "avatar_video": 6, "audio": 60, "short_video": 6}
 
+
+def daily_limit(group: str) -> int:
+    """Today's limit for a tool (10x looser in TESTING_MODE, for team testing)."""
+    return DAILY_LIMITS[group] * (10 if settings.TESTING_MODE else 1)
+
 LIMITS = {
     "prompt": 2000,  # character / location / image
     "images": 4,  # pictures per request
@@ -268,7 +273,7 @@ class QuickCreateService:
             .filter(QuickCreation.user_id == user.id, QuickCreation.kind.in_(kinds), QuickCreation.created_at >= since)
             .scalar()
         )
-        if used >= DAILY_LIMITS[group]:
+        if used >= daily_limit(group):
             raise QuickCreateError("You have reached today's limit for this tool. Please try again tomorrow.", 429)
 
     def _get(self, user: User, item_id: int) -> QuickCreation:
@@ -299,8 +304,15 @@ class QuickCreateService:
     @staticmethod
     def keys_of(item: QuickCreation) -> list[str]:
         """Every file kept for one thing: the result, the source picture and (short video) the shots' pictures."""
+        content = item.content or {}
         keys = [item.storage_key, item.source_key]
-        keys += [s.get("frame_key") for s in (item.content or {}).get("shots", []) if isinstance(s, dict)]
+        for row in [*(content.get("shots") or []), *(content.get("parts") or [])]:
+            if isinstance(row, dict):
+                keys += [row.get("frame_key"), row.get("clip_key")]
+        # the picture each later avatar clip started from (made from the clip before)
+        parts_dir = STORAGE / str(item.user_id) / "parts"
+        if item.kind == "avatar_video" and parts_dir.is_dir():
+            keys += [f"{item.user_id}/parts/{p.name}" for p in parts_dir.glob(f"{item.id}-*")]
         return list(dict.fromkeys(k for k in keys if k))
 
     def frame_of(self, user: User, item_id: int, no: int) -> tuple[Path, str, str]:
@@ -408,10 +420,13 @@ class QuickCreateService:
             "video_models": [{"id": m, "name": _video_name(m)} for m in video_models],
             "default_video_model": settings.OPENROUTER_VIDEO_DEFAULT_MODEL,
             "audio_models": await qc.audio_models(),
+            "image_resolutions": qc.IMAGE_RESOLUTIONS,
+            # what each video model offers (resolution, ratio, length), so the person chooses and the price is known
+            "video_capabilities": await video_capabilities(),
             "short_video": short_video_options(),
             "aspect_ratios": qc.ASPECT_RATIOS,
             "limits": LIMITS,
-            "daily_limits": DAILY_LIMITS,
+            "daily_limits": {k: daily_limit(k) for k in DAILY_LIMITS},
             "retention_days": RETENTION_DAYS,
         }
 
@@ -465,6 +480,7 @@ class QuickCreateService:
         details: dict[str, str] | None = None,
         improve: bool = False,
         references: list[str] | None = None,
+        resolution: str = "1K",
     ) -> list[dict[str, Any]]:
         if kind not in PICTURE_KINDS:
             raise QuickCreateError("Unknown picture tool.")
@@ -472,6 +488,8 @@ class QuickCreateService:
             raise QuickCreateError("Choose one of the offered image models.")
         if aspect_ratio not in qc.ASPECT_RATIOS:
             raise QuickCreateError("Choose one of the offered ratios.")
+        if resolution not in qc.IMAGE_RESOLUTIONS:
+            raise QuickCreateError("Choose 1K, 2K or 4K.")
         prompt = prompt.strip()
         if not prompt:
             raise QuickCreateError("Describe what you want to see.")
@@ -493,6 +511,7 @@ class QuickCreateService:
                 aspect_ratio=aspect_ratio,
                 count=count,
                 references=refs,
+                resolution=resolution,
             )
         except qc.QuickCreateProviderError as exc:
             raise QuickCreateError(str(exc), 502) from exc
@@ -510,7 +529,7 @@ class QuickCreateService:
                 title=_short(prompt, 80),
                 prompt=prompt,
                 model_id=model_id,
-                settings={"aspect_ratio": aspect_ratio, **details, "references": len(refs), **({"improved_prompt": wording} if improve else {})},
+                settings={"aspect_ratio": aspect_ratio, "resolution": resolution, **details, "references": len(refs), **({"improved_prompt": wording} if improve else {})},
                 storage_key=self._save(user.id, data, ext),
                 mime_type=mime,
                 file_size_bytes=len(data),
@@ -623,7 +642,13 @@ class QuickCreateService:
         aspect_ratio: str,
         language: str,
         voice_style: str,
+        resolution: str = "",
+        details: str = "",
     ) -> dict[str, Any]:
+        """
+        Starts an avatar video. `language` empty: the words are spoken exactly as written (no translation);
+        a language: the script is first rewritten in it. `details`: extra direction (expression, gestures, mood).
+        """
         if model_id not in settings.OPENROUTER_VIDEO_MODELS:
             raise QuickCreateError("Choose one of the offered video models.")
         if aspect_ratio not in qc.ASPECT_RATIOS:
@@ -639,8 +664,7 @@ class QuickCreateService:
             mime, ext = inspect_image(image)
         except ValueError as exc:
             raise QuickCreateError(str(exc)) from exc
-        parts = split_script(script)
-        if len(parts) > LIMITS["parts"]:
+        if len(split_script(script)) > LIMITS["parts"]:
             raise QuickCreateError("This script is too long for one video. Please shorten it.")
         self._check_daily(user, "avatar_video")
         running = (
@@ -652,6 +676,7 @@ class QuickCreateService:
         if any(r.status == "working" for r in running):
             raise QuickCreateError("One video is already being made. Please wait until it is ready.", 409)
 
+        language = (language or "").strip()[:50]
         item = QuickCreation(
             user_id=user.id,
             kind="avatar_video",
@@ -659,10 +684,17 @@ class QuickCreateService:
             title=_short(script, 80),
             prompt=script,
             model_id=model_id,
-            settings={"aspect_ratio": aspect_ratio, "language": language[:50], "voice_style": voice_style[:300]},
+            settings={
+                "aspect_ratio": aspect_ratio,
+                "language": language,  # "" = as written
+                "voice_style": voice_style[:300],
+                "resolution": (resolution or "").strip()[:10],
+                "details": (details or "").strip()[:600],
+            },
             source_key=self._save(user.id, image, ext),
             source_mime_type=mime,
-            content={"parts": [{"no": i + 1, "text": t, "status": "waiting"} for i, t in enumerate(parts)], "stage": "parts"},
+            # the parts are cut when the video starts, once the video model's longest clip is known
+            content={"parts": [], "stage": "parts"},
         )
         self.db.add(item)
         self.db.commit()
@@ -687,21 +719,80 @@ class QuickCreateService:
             return script
         return text
 
+    @staticmethod
+    async def _voice_of(picture: bytes, mime: str, style: str) -> str:
+        """
+        One fixed description of the voice for every clip of a video made of several clips (the video model makes
+        the voice anew for each clip; the same words each time keep it the same person). One small vision call.
+        """
+        import httpx
+
+        ask = (
+            "Look at this person. In at most 14 words, describe the speaking voice that fits them for a video: "
+            "gender, approximate age, pitch, and tone. Answer with the description only."
+        )
+        payload = {
+            "model": "google/gemini-2.5-flash",
+            "messages": [{"role": "user", "content": [
+                {"type": "text", "text": ask},
+                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(picture).decode('ascii')}"}},
+            ]}],
+            "temperature": 0,
+        }
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=15.0)) as client:
+                response = await client.post(
+                    f"{settings.OPENROUTER_BASE_URL.rstrip('/')}/chat/completions",
+                    headers={"Authorization": f"Bearer {settings.OPENROUTER_API_KEY}", "Content-Type": "application/json", "X-Title": "Cinemor"},
+                    json=payload,
+                )
+            text = response.json()["choices"][0]["message"]["content"] if not response.is_error else ""
+        except Exception:  # noqa: BLE001 - the clips are made with the chosen style only
+            text = ""
+        text = re.sub(r"\s+", " ", str(text or "")).strip().strip(".")[:160]
+        return f"{text}; {style}" if text else style
+
     def run_avatar_video(self, item_id: int) -> None:
         """Make the video (a background task with its own database session)."""
         asyncio.run(self._run_avatar_video(item_id))
 
     def _set_part(self, item: QuickCreation, no: int, **changes) -> None:
+        self.db.refresh(item)
         content = dict(item.content or {})
         content["parts"] = [{**p, **changes} if p["no"] == no else p for p in content.get("parts", [])]
         item.content = content
         self.db.commit()
 
+    def _set_content(self, item: QuickCreation, **changes) -> None:
+        self.db.refresh(item)
+        content = dict(item.content or {})
+        content.update(changes)
+        item.content = content
+        self.db.commit()
+
     async def _run_avatar_video(self, item_id: int) -> None:
+        """
+        Makes (or, after a server restart, goes on making) an avatar video:
+
+        - the words: as written, or rewritten once in the chosen language;
+        - as few clips as possible: each clip is as long as the video model allows (a 20-second script is one clip,
+          so there is no join at all); a longer script is cut only at the end of a sentence;
+        - the next clip starts from the LAST FRAME of the clip before (not from the uploaded picture again), so the
+          person does not jump back to the first pose; the camera is held still (no zoom);
+        - every clip: the same seed and the same voice description, so the voice stays the same;
+        - every clip is saved as soon as it is made, and a clip sent to the video model is saved (its job id)
+          before waiting, so a restart never pays for a clip twice;
+        - the clips are joined with the silent start and end of each cut away and a short crossfade.
+        """
+        from app.services import clip_joiner
+        from app.services.job_runner import heartbeat
+
         item = self.db.get(QuickCreation, item_id)
-        if item is None:
+        if item is None or item.status != "working":
             return
-        work = Path(tempfile.mkdtemp(prefix=f"qc-video-{item.id}-"))
+        beat = heartbeat(QuickCreation, item_id)
+        parts_dir = STORAGE / str(item.user_id) / "parts"
+        parts_dir.mkdir(parents=True, exist_ok=True)
         try:
             client = OpenRouterVideoClient()
             info = await client.get_model(item.model_id)
@@ -710,85 +801,126 @@ class QuickCreateService:
             source = self.path_of(item.source_key)
             if source is None:
                 raise QuickCreateError("The uploaded picture was not found.")
-            frame = [
-                {
-                    "type": "image_url",
-                    "image_url": {"url": f"data:{item.source_mime_type};base64,{base64.b64encode(source.read_bytes()).decode('ascii')}"},
-                    "frame_type": "first_frame",
-                }
-            ]
-            ratio = item.settings.get("aspect_ratio") or "16:9"
+            cfg = item.settings or {}
+            ratio = cfg.get("aspect_ratio") or "16:9"
             ratios = info.get("supported_aspect_ratios") or []
             aspect = ratio if not ratios or ratio in ratios else None
             resolutions = info.get("supported_resolutions") or []
-            resolution = next((r for r in ["720p", "768p", "480p", "1080p"] if r in resolutions), resolutions[0] if resolutions else None)
+            wanted = cfg.get("resolution")
+            resolution = wanted if wanted and (not resolutions or wanted in resolutions) else next(
+                (r for r in ["720p", "768p", "480p", "1080p"] if r in resolutions), resolutions[0] if resolutions else None
+            )
             durations = sorted(d for d in (info.get("supported_durations") or []) if isinstance(d, int))
+            longest = durations[-1] if durations else 15
             audio = info.get("generate_audio")
             generate_audio = None if "heygen" in item.model_id else (True if audio is True else None)
-            language = item.settings.get("language") or "English"
-            spoken = SPOKEN_AS.get(language, language)
-            style = item.settings.get("voice_style") or "natural, clear"
+            language = cfg.get("language") or ""
+            style = cfg.get("voice_style") or "natural, clear"
+            details = cfg.get("details") or ""
 
-            # one language for the whole video: the script is written in it once, before it is cut into clips
-            if not item.content.get("script_language"):
-                text = await self._script_in_language(item.prompt, language)
-                parts = split_script(text)
-                content = dict(item.content)
-                if text != item.prompt and 0 < len(parts) <= LIMITS["parts"]:
-                    content["parts"] = [{"no": i + 1, "text": t, "status": "waiting"} for i, t in enumerate(parts)]
-                    content["spoken_script"] = text
-                content["script_language"] = language
-                item.content = content
-                self.db.commit()
+            # ---------------------------------------------------------------- the words and the parts (once)
+            if not item.content.get("parts"):
+                text = await self._script_in_language(item.prompt, language) if language else item.prompt
+                words_per_part = max(12, min(150, int((longest - 1.5) * WORDS_PER_SECOND)))
+                parts = split_script(text, words_per_part)
+                if len(parts) > LIMITS["parts"]:
+                    raise QuickCreateError("This script is too long for one video. Please shorten it.")
+                voice = await self._voice_of(source.read_bytes(), item.source_mime_type or "image/png", style) if len(parts) > 1 else style
+                self._set_content(
+                    item,
+                    parts=[{"no": i + 1, "text": t, "status": "waiting"} for i, t in enumerate(parts)],
+                    spoken_script=text,
+                    script_language=language or "as written",
+                    voice=voice,
+                    stage="parts",
+                )
+            voice = item.content.get("voice") or style
+            if language:
+                spoken = SPOKEN_AS.get(language, language)
+                say = (
+                    f"Spoken language: {spoken} only. Do not translate the words and never switch to another language. "
+                    f'They say exactly these {spoken} words, nothing more: "{{text}}"'
+                )
+            else:
+                say = (
+                    "They say exactly these words, as written, in the language they are written in (keep names, "
+                    'numbers and dates exactly), nothing more and nothing left out: "{text}"'
+                )
             # every clip with the same seed, so the voice stays the same from clip to clip
             seed = (item.id * 7919) % 2_000_000_000 if info.get("seed") is not False else None
 
-            clips: list[Path] = []
             all_parts = list(item.content.get("parts", []))
+            total = len(all_parts)
+            clips: list[Path] = []
             for part in all_parts:
-                self._set_part(item, part["no"], status="making")
-                seconds = max(3, round(len(part["text"].split()) / WORDS_PER_SECOND) + 1)
-                duration = next((d for d in durations if d >= seconds), durations[-1] if durations else None)
-                prompt = (
-                    f"Spoken language: {spoken} only. "
-                    f"The person in the first frame looks into the camera and speaks {spoken}, with natural lip-sync, "
-                    f"natural head movement and expressions. Voice: {style}. "
-                    f"This is clip {part['no']} of {len(all_parts)} of one continuous video: use the same voice, accent "
-                    f"and language ({spoken}) as in every other clip. Do not translate the words and never switch to "
-                    f"English or any other language. "
-                    f'They say exactly these {spoken} words, nothing more: "{part["text"]}"'
-                )
-                submission = await client.submit_video(
-                    model=item.model_id,
-                    prompt=prompt,
-                    duration=duration,
-                    aspect_ratio=aspect,
-                    resolution=resolution,
-                    generate_audio=generate_audio,
-                    frame_images=frame,
-                    seed=seed,
-                )
-                job = await client.poll_job(submission["id"], interval_seconds=8, max_wait_seconds=1500)
-                clip = work / f"part-{part['no']:02d}.mp4"
-                await client.download_video(job, str(clip))
-                clips.append(clip)
-                self._set_part(item, part["no"], status="done")
+                beat()
+                fresh = next(p for p in item.content.get("parts", []) if p["no"] == part["no"])
+                done_clip = self.path_of(fresh.get("clip_key"))
+                if fresh.get("status") == "done" and done_clip is not None:
+                    clips.append(done_clip)  # made before a restart: kept
+                    continue
+                if self._stopped(item):
+                    return
+                job_id = fresh.get("job_id")
+                if not job_id:
+                    # the first clip starts from the uploaded picture, every next one from where the last one ended
+                    if clips:
+                        start_frame = clip_joiner.last_frame(clips[-1], parts_dir / f"{item.id}-{part['no']:02d}-start.png")
+                        frame_url = f"data:image/png;base64,{base64.b64encode(start_frame.read_bytes()).decode('ascii')}"
+                    else:
+                        frame_url = f"data:{item.source_mime_type};base64,{base64.b64encode(source.read_bytes()).decode('ascii')}"
+                    seconds = max(3, round(len(part["text"].split()) / WORDS_PER_SECOND) + 1)
+                    duration = next((d for d in durations if d >= seconds), durations[-1] if durations else None)
+                    prompt = (
+                        "The person in the first frame looks into the camera and speaks, with natural lip-sync, natural "
+                        "head movement and expressions. Static, locked-off camera: no zoom, no push-in, no camera "
+                        "movement; keep exactly the framing of the first frame from start to end. "
+                        f"Voice (identical in every clip): {voice}. "
+                        + (f"Direction: {details}. " if details else "")
+                        + f"This is clip {part['no']} of {total} of one continuous video: the same person, the same voice, "
+                        "the same accent and the same delivery as every other clip. "
+                        + say.format(text=part["text"])
+                    )
+                    submission = await client.submit_video(
+                        model=item.model_id,
+                        prompt=prompt,
+                        duration=duration,
+                        aspect_ratio=aspect,
+                        resolution=resolution,
+                        generate_audio=generate_audio,
+                        frame_images=[{"type": "image_url", "image_url": {"url": frame_url}, "frame_type": "first_frame"}],
+                        seed=seed,
+                    )
+                    job_id = submission["id"]
+                    # saved before waiting: after a restart this clip is only checked again, never paid for twice
+                    self._set_part(item, part["no"], status="making", job_id=job_id, resolution=resolution)
+                else:
+                    self._set_part(item, part["no"], status="making")
+                job = await client.poll_job(job_id, interval_seconds=8, max_wait_seconds=2400, on_wait=beat)
+                key = f"{item.user_id}/parts/{item.id}-{part['no']:02d}.mp4"
+                await client.download_with_retry(job, str(STORAGE / key))
+                clips.append(STORAGE / key)
+                self._set_part(item, part["no"], status="done", clip_key=key)
 
-            content = dict(item.content)
-            content["stage"] = "joining"
-            item.content = content
-            self.db.commit()
+            # ---------------------------------------------------------------- one smooth video
+            self._set_content(item, stage="joining")
             size = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (720, 720), "4:3": (960, 720), "3:4": (720, 960), "21:9": (1680, 720)}.get(ratio, (1280, 720))
-            if len(clips) == 1:
-                final = clips[0]
-            else:
-                from app.services.video_assembly_service import VideoAssemblyService  # moviepy, the film module's joiner
-
-                final = await asyncio.to_thread(VideoAssemblyService().assemble, clips, f"quick-{item.id}-{uuid.uuid4().hex[:8]}.mp4", resolution=size)
             key = f"{item.user_id}/{uuid.uuid4().hex}.mp4"
             target = STORAGE / key
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(final), target)
+            try:
+                await asyncio.to_thread(clip_joiner.join, clips, target, size=size, crossfade=0.15, trim_silence=True)
+            except Exception:  # noqa: BLE001 - the plain join (moviepy) as a fallback
+                from app.services.video_assembly_service import VideoAssemblyService
+
+                final = clips[0] if len(clips) == 1 else await asyncio.to_thread(
+                    VideoAssemblyService().assemble, clips, f"quick-{item.id}-{uuid.uuid4().hex[:8]}.mp4", resolution=size, crossfade=0
+                )
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(final, target)
+            self.db.refresh(item)
+            if item.status != "working":
+                target.unlink(missing_ok=True)
+                return
             item.storage_key = key
             item.mime_type = "video/mp4"
             item.file_size_bytes = target.stat().st_size
@@ -800,7 +932,7 @@ class QuickCreateService:
         except Exception as exc:  # noqa: BLE001 - every failure is shown on the item
             self.db.rollback()
             item = self.db.get(QuickCreation, item_id)
-            if item is not None:
+            if item is not None and item.status == "working":
                 item.status = "failed"
                 message = exc.message if isinstance(exc, QuickCreateError) else str(exc)
                 if isinstance(exc, (OpenRouterVideoError, TimeoutError)):
@@ -810,8 +942,10 @@ class QuickCreateService:
                 content["parts"] = [{**p, "status": "failed"} if p.get("status") == "making" else p for p in content.get("parts", [])]
                 item.content = content
                 self.db.commit()
-        finally:
-            shutil.rmtree(work, ignore_errors=True)
+
+    def _stopped(self, item: QuickCreation) -> bool:
+        self.db.refresh(item)
+        return item.status != "working"
 
     # ============================================================ short video
     def start_short_video(
@@ -824,6 +958,7 @@ class QuickCreateService:
         aspect_ratio: str,
         language: str,
         sound: bool,
+        resolution: str = "",
     ) -> dict[str, Any]:
         from app.services import short_video_service as sv
 
@@ -864,6 +999,7 @@ class QuickCreateService:
                 "aspect_ratio": aspect_ratio,
                 "language": language,
                 "sound": bool(sound),
+                "resolution": (resolution or "").strip()[:10],
             },
             content={"stage": "queued", "shots": []},
         )
@@ -951,6 +1087,28 @@ class QuickCreateService:
         self.db.add(item)
         self.db.commit()
         return self.serialize(item)
+
+
+_caps_cache: dict[str, Any] = {"at": None, "caps": {}}
+
+
+async def video_capabilities() -> dict[str, dict[str, Any]]:
+    """{model id: {resolutions, ratios, durations}} from OpenRouter's live video-model list (kept for 10 minutes)."""
+    now = _now()
+    if _caps_cache["at"] and now - _caps_cache["at"] < timedelta(minutes=10):
+        return _caps_cache["caps"]
+    caps: dict[str, dict[str, Any]] = {}
+    try:
+        for model in await OpenRouterVideoClient().list_models():
+            caps[model.get("id")] = {
+                "resolutions": model.get("supported_resolutions") or [],
+                "ratios": model.get("supported_aspect_ratios") or [],
+                "durations": [d for d in (model.get("supported_durations") or []) if isinstance(d, int)],
+            }
+    except Exception:  # noqa: BLE001 - the page then offers the usual choices
+        return _caps_cache["caps"]
+    _caps_cache.update(at=now, caps=caps)
+    return caps
 
 
 def short_video_options() -> dict[str, Any]:

@@ -330,6 +330,8 @@ class OneClickService:
         fmt: str = "auto",
         review: bool = False,
         source_kinds: list[str] | None = None,
+        detected: dict[str, str] | None = None,
+        resolution: str = "",
     ) -> OneClickFilm:
         self._project(user, project_id)
         fmt = fmt if fmt in FORMAT_KEYS else "auto"
@@ -352,6 +354,15 @@ class OneClickService:
             raise OneClickError("Choose Short, Medium or Long.")
         style = style if style in STYLES else STYLES[0]
         language = language if language in LANGUAGES else "English"
+        # what the page found the material to be (POST /analyze): kept, so it is not asked for again (one AI call less)
+        found = None
+        if isinstance(detected, dict) and detected.get("format") in FORMAT_KEYS and detected.get("format") != "auto":
+            found = {
+                "format": detected["format"],
+                "title": str(detected.get("title") or "")[:200],
+                "reason": str(detected.get("reason") or "")[:300],
+            }
+        resolution = (resolution or "").strip()[:10]
 
         running = (
             self.db.query(OneClickFilm)
@@ -384,6 +395,8 @@ class OneClickService:
                 "format_used": None if fmt == "auto" else fmt,  # what the film is made as
                 "format_label": None if fmt == "auto" else FORMATS[fmt]["label"],
                 "review": bool(review),
+                "detected": found,
+                "resolution": resolution or None,
             },
             progress={"steps": {}, "detail": "", "script": script_content} if script_content else {"steps": {}, "detail": ""},
         )
@@ -407,12 +420,21 @@ class OneClickService:
 
     # ============================================================ running (background task, own session)
     def run(self, film_id: int) -> None:
+        """
+        Makes the film. Also picks it up again after a server restart (status still "running", see
+        app/services/job_runner.py): every finished step is kept (progress: story, board, pictures, sketches,
+        the video job), so nothing that was already made and paid for is asked for again.
+        """
         film = self.db.get(OneClickFilm, film_id)
-        if film is None or film.status != "queued":
+        if film is None or film.status not in ("queued", "running"):
             return
         film.status = "running"
+        film.updated_at = _now()
         self.db.commit()
         try:
+            if (film.progress or {}).get("prepared"):
+                self._film_scenes(film_id)
+                return
             if film.story_id is None:
                 asyncio.run(self._write(film_id))
                 film = self._fresh(film_id)
@@ -496,7 +518,8 @@ class OneClickService:
         fmt = cfg.get("format") or "auto"
         suggested_title = ""
         if fmt == "auto":
-            found = await detect(material, film.prompt, cfg["text_model"])
+            # the page already asked when the material was added: no second AI call for the same answer
+            found = cfg.get("detected") or await detect(material, film.prompt, cfg["text_model"])
             fmt, suggested_title = found["format"], found["title"]
             cfg.update(format_used=fmt, format_label=FORMATS[fmt]["label"], format_reason=found["reason"])
             self._set(film_id, settings=cfg)
@@ -595,8 +618,20 @@ class OneClickService:
             return
 
         # ---------------------------------------------------------------- storyboard
-        self._set(film_id, stage="storyboard", step=("storyboard", "active"))
-        board = await StoryboardService(self.db).generate_storyboard(story_id=story_id, model_id=cfg["text_model"])
+        done = dict((film.progress or {}).get("done") or {})  # what an earlier run already made (after a restart)
+        board = None
+        if (film.progress or {}).get("board_id"):
+            from app.models import StoryBoard as _Board
+
+            board = self.db.get(_Board, int(film.progress["board_id"]))
+        if board is None:
+            self._set(film_id, stage="storyboard", step=("storyboard", "active"))
+            board = await StoryboardService(self.db).generate_storyboard(story_id=story_id, model_id=cfg["text_model"])
+            film = self._fresh(film_id)
+            progress = dict(film.progress or {})
+            progress["board_id"] = board.id
+            film.progress = progress
+            self.db.commit()
         board_id = board.id
         data = board.storyboard_data or {}
         scenes = self.db.query(Scene).filter(Scene.story_board_id == board_id).order_by(Scene.id.asc()).all()
@@ -615,6 +650,9 @@ class OneClickService:
         for i, character in enumerate(characters, start=1):
             if self._stopped(film_id):
                 return
+            if str(character["character_id"]) in done.get("characters", []):
+                made += 1
+                continue
             self._set(film_id, detail=f"Designing {character.get('name') or 'a character'}")
             try:
                 await CharacterProfileGenerationService(self.db).generate_storyboard_character_profile(
@@ -635,6 +673,7 @@ class OneClickService:
             except Exception:  # noqa: BLE001 - the film is made without this character's picture
                 self.db.rollback()
                 logger.warning("One-click %s: character %s skipped", film_id, character.get("character_id"), exc_info=True)
+            done = self._mark_done(film_id, "characters", str(character["character_id"]))
             self._set(film_id, count=("characters", i, len(characters)))
         if characters:
             self._set(film_id, step=("characters", "done"), detail=f"{made} of {len(characters)} characters designed")
@@ -650,6 +689,9 @@ class OneClickService:
             if self._stopped(film_id):
                 return
             location_id = int(location.get("location_id", location.get("id")))
+            if str(location_id) in done.get("locations", []):
+                made += 1
+                continue
             self._set(film_id, detail=f"Designing {location.get('name') or 'a place'}")
             try:
                 await LocationProfileGenerationService(self.db).generate_storyboard_location_profile(
@@ -670,6 +712,7 @@ class OneClickService:
             except Exception:  # noqa: BLE001 - the film is made without this place's picture
                 self.db.rollback()
                 logger.warning("One-click %s: location %s skipped", film_id, location_id, exc_info=True)
+            done = self._mark_done(film_id, "locations", str(location_id))
             self._set(film_id, count=("locations", i, len(locations)))
         if locations:
             self._set(film_id, step=("locations", "done"), detail=f"{made} of {len(locations)} places designed")
@@ -683,6 +726,9 @@ class OneClickService:
         for i, scene_id in enumerate(scene_ids, start=1):
             if self._stopped(film_id):
                 return
+            if str(scene_id) in done.get("sketches", []):
+                drawn += 1
+                continue
             self._set(film_id, detail=f"Drawing scene {i} of {len(scene_ids)}")
             try:
                 await SceneSketchService(self.db).generate(
@@ -698,14 +744,29 @@ class OneClickService:
             except Exception:  # noqa: BLE001 - the clip is then made from the scene's words
                 self.db.rollback()
                 logger.warning("One-click %s: sketch for scene %s skipped", film_id, scene_id, exc_info=True)
+            done = self._mark_done(film_id, "sketches", str(scene_id))
             self._set(film_id, count=("sketches", i, len(scene_ids)))
         self._set(film_id, step=("sketches", "done"), detail=f"{drawn} of {len(scene_ids)} scenes drawn")
 
         film = self._fresh(film_id)
         progress = dict(film.progress or {})
         progress["scene_ids"] = scene_ids
+        progress["prepared"] = True  # after a restart, go straight to filming
         film.progress = progress
         self.db.commit()
+
+    def _mark_done(self, film_id: int, group: str, key: str) -> dict:
+        """Remember that one character / place / sketch is finished (tried), so a restart does not pay for it again."""
+        film = self._fresh(film_id)
+        progress = dict(film.progress or {})
+        done = {k: list(v) for k, v in (progress.get("done") or {}).items()}
+        if key not in done.setdefault(group, []):
+            done[group].append(key)
+        progress["done"] = done
+        film.progress = progress
+        film.updated_at = _now()
+        self.db.commit()
+        return done
 
     def _film_scenes(self, film_id: int) -> None:
         """Clips with the chosen video model, joined into the film (the Animation module's job does both)."""
@@ -715,20 +776,25 @@ class OneClickService:
         cfg = dict(film.settings or {})
         scene_ids = list((film.progress or {}).get("scene_ids") or [])
         service = VideoGenerationService(self.db)
-        try:
-            job = service.create_job(
-                story_id=film.story_id,
-                project_id=film.individual_project_id,
-                generation_mode="selected" if scene_ids else "all",
-                provider="openrouter",
-                model_name=cfg["video_model"],
-                scene_ids=scene_ids or None,
-            )
-        except ValueError as exc:
-            raise OneClickError(str(exc)) from exc
-        self._set(film_id, stage="clips", step=("clips", "active"), detail="", video_job_id=job.id)
+        job = self.db.get(VideoGenerationJob, film.video_job_id) if film.video_job_id else None
+        if job is None:
+            try:
+                job = service.create_job(
+                    story_id=film.story_id,
+                    project_id=film.individual_project_id,
+                    generation_mode="selected" if scene_ids else "all",
+                    provider="openrouter",
+                    model_name=cfg["video_model"],
+                    scene_ids=scene_ids or None,
+                    resolution=cfg.get("resolution"),
+                )
+            except ValueError as exc:
+                raise OneClickError(str(exc)) from exc
+            self._set(film_id, stage="clips", step=("clips", "active"), detail="", video_job_id=job.id)
+        # (picked up again after a restart: the same job goes on; clips it already has are kept)
 
-        service.run_job(job.id)  # makes every clip, then joins them (in this background task)
+        if not (job.status == "completed" and job.output_storage_key):
+            service.run_job(job.id)  # makes every clip, then joins them (in this background task)
 
         self.db.expire_all()
         job = self.db.get(VideoGenerationJob, job.id)

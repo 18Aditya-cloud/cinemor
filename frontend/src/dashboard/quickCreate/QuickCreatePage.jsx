@@ -140,6 +140,20 @@ const aspectOf = (ratio) => {
   return w && h ? `${w} / ${h}` : '1 / 1';
 };
 const wordsOf = (text) => (String(text || '').trim().match(/\S+/g) || []).length;
+// picture sizes: the price of a picture follows its size, so it is always chosen (never left to the model)
+const IMAGE_SIZES = { '1K': '1K · standard', '2K': '2K · sharp', '4K': '4K · print quality' };
+const VIDEO_SIZES = { '480p': '480p · fast, lowest cost', '720p': '720p · HD', '768p': '768p · HD', '1080p': '1080p · Full HD, highest cost', '2K': '2K' };
+const IconSize = svg(
+  <>
+    <path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4" />
+  </>,
+);
+/** The resolutions a video model offers (its live list), or the usual ones. */
+const videoSizesOf = (caps, modelId) => {
+  const list = caps?.[modelId]?.resolutions;
+  return list && list.length ? list : ['480p', '720p', '1080p'];
+};
+const defaultVideoSize = (list) => (list.includes('720p') ? '720p' : list[0]);
 const sameText = (a, b) => String(a || '').trim().replace(/\s+/g, ' ').toLowerCase() === String(b || '').trim().replace(/\s+/g, ' ').toLowerCase();
 
 /**
@@ -509,6 +523,7 @@ function PictureTool({ tool, options }) {
   const [model, setModel] = useState(() => (models.find((m) => m.value === 'openai/gpt-image-2.5-flare') || models[0])?.value || '');
   const [prompt, setPrompt] = useState('');
   const [ratio, setRatio] = useState(conf.ratio);
+  const [size, setSize] = useState('1K');
   const [details, setDetails] = useState(() => Object.fromEntries(conf.rows.map((r) => [r.key, r.options[0]])));
   const [improve, setImprove] = useState(true);
   const [refs, setRefs] = useState([]); // [{ name, url }]
@@ -548,7 +563,7 @@ function PictureTool({ tool, options }) {
     setRun((r) => (same ? { ...r, pending: count, ratio } : { prompt, items: [], pending: count, ratio }));
     const chosen = Object.fromEntries(Object.entries(details).filter(([k, v]) => v !== conf.rows.find((r) => r.key === k)?.options[0]));
     try {
-      const items = await createPictures({ kind: tool.kind, model, prompt, ratio, count, details: chosen, improve, references: refs.map((r) => r.url) });
+      const items = await createPictures({ kind: tool.kind, model, prompt, ratio, count, details: chosen, improve, references: refs.map((r) => r.url), resolution: size });
       setFresh(new Set(items.map((i) => i.id)));
       setRun((r) => ({ ...r, prompt, items: [...items, ...r.items], pending: 0 }));
     } catch (err) {
@@ -610,6 +625,7 @@ function PictureTool({ tool, options }) {
       />
       <div className={q.rows}>
         <RowSelect icon={IconRatio} label="Ratio" value={ratio} options={options.ratios.map((r) => ({ value: r, label: RATIOS[r] || r }))} onChange={setRatio} disabled={busy} />
+        <RowSelect icon={IconSize} label="Resolution" value={size} options={options.imageResolutions.map((r) => ({ value: r, label: IMAGE_SIZES[r] || r }))} onChange={setSize} disabled={busy} />
         {conf.rows.map((r) => (
           <RowSelect key={r.key} icon={r.icon} label={r.label} value={details[r.key]} options={r.options.map((o) => ({ value: o, label: o }))} onChange={(v) => setDetails((d) => ({ ...d, [r.key]: v }))} disabled={busy} />
         ))}
@@ -1005,15 +1021,23 @@ function AvatarTool({ tool, options, itemId }) {
   const [preview, setPreview] = useState('');
   const [script, setScript] = useState('');
   const [ratio, setRatio] = useState('9:16');
-  const [language, setLanguage] = useState('Hindi');
+  // '' = the words are spoken exactly as written; a language = the script is translated into it first
+  const [language, setLanguage] = useState('');
   const [voice, setVoice] = useState(VOICE_STYLES[0]);
+  const [details, setDetails] = useState('');
+  const sizes = videoSizesOf(options.videoCaps, model);
+  const [size, setSize] = useState(() => defaultVideoSize(sizes));
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [run, setRun] = useState({ script: '', items: [] });
   const sel = useSelection((ids) => setRun((r) => ({ ...r, items: r.items.filter((x) => !ids.includes(x.id)) })));
   const words = wordsOf(script);
-  const parts = words ? Math.max(1, Math.ceil(words / 40)) : 0;
+  const seconds = words ? Math.max(3, Math.round(words / 2.5) + 1) : 0;
+  useEffect(() => {
+    if (!sizes.includes(size)) setSize(defaultVideoSize(sizes));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model, sizes.join(',')]);
 
   useEffect(() => {
     if (!itemId || run.items.some((x) => x.id === itemId)) return;
@@ -1057,7 +1081,7 @@ function AvatarTool({ tool, options, itemId }) {
     setBusy(true);
     sel.stop();
     try {
-      const made = await createAvatarVideo({ file, script, model, ratio, language, voiceStyle: voice === 'Natural' ? '' : voice, consent });
+      const made = await createAvatarVideo({ file, script, model, ratio, language, voiceStyle: voice === 'Natural' ? '' : voice, consent, resolution: size, details });
       setRun((r) => (sameText(script, r.script) ? { ...r, items: [made, ...r.items] } : { script, items: [made] }));
       navigate(toolPath(tool, made.id), { replace: true });
     } catch (err) {
@@ -1094,13 +1118,33 @@ function AvatarTool({ tool, options, itemId }) {
             <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => choose(e.target.files?.[0])} />
           </div>
         }
-        foot={<span className={q.promptHint}>{words ? `${words.toLocaleString('en-IN')} words · ${parts} ${parts === 1 ? 'part' : 'parts'}` : ''}</span>}
+        foot={<span className={q.promptHint}>{words ? `${words.toLocaleString('en-IN')} words · about ${seconds} s of speech` : ''}</span>}
       />
       <div className={q.rows}>
         <RowSelect icon={IconRatio} label="Ratio" value={ratio} options={['9:16', '16:9', '1:1'].map((r) => ({ value: r, label: RATIOS[r] }))} onChange={setRatio} disabled={busy} />
-        <RowSelect icon={IconGlobe} label="Language" value={language} options={LANGUAGES.map((l) => ({ value: l, label: l }))} onChange={setLanguage} disabled={busy} />
+        <RowSelect icon={IconSize} label="Resolution" value={size} options={sizes.map((r) => ({ value: r, label: VIDEO_SIZES[r] || r }))} onChange={setSize} disabled={busy} />
+        <RowSelect
+          icon={IconGlobe}
+          label="Spoken in"
+          value={language}
+          options={[{ value: '', label: 'As written (no translation)' }, ...LANGUAGES.map((l) => ({ value: l, label: `Translate to ${l}` }))]}
+          onChange={setLanguage}
+          disabled={busy}
+          wide
+        />
         <RowSelect icon={IconMic} label="Voice" value={voice} options={VOICE_STYLES.map((v) => ({ value: v, label: v }))} onChange={setVoice} disabled={busy} wide />
       </div>
+      {language && <p className={q.promptHint}>Your script is first translated to {language}, then spoken.</p>}
+      <Field
+        id={`${uid}-details`}
+        label="Extra details (optional)"
+        value={details}
+        onChange={setDetails}
+        max={600}
+        area
+        placeholder="Anything else: e.g. smiles while talking, warm and friendly, small hand gestures, serious news tone."
+        disabled={busy}
+      />
       <label className={q.consent}>
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={busy} />
         <span>I own this picture or have the person’s permission. No public figures or children.</span>
@@ -1132,7 +1176,7 @@ function VideoCard({ item, sel }) {
   const { overlay, onReady } = useReveal(item.status !== 'done' || undefined);
   const parts = item.content.parts || [];
   const made = parts.filter((p) => p.status === 'done').length;
-  const label = item.content.stage === 'joining' ? 'Joining the parts' : parts.length > 1 ? `Making part ${Math.min(made + 1, parts.length)} of ${parts.length}` : 'Making the video';
+  const label = item.content.stage === 'joining' ? 'Joining the parts smoothly' : parts.length > 1 ? `Making part ${Math.min(made + 1, parts.length)} of ${parts.length}` : 'Making the video';
   return (
     <div className={cx(q.cell, q.videoCell, sel?.picked.has(item.id) && q.cellPicked)} style={{ aspectRatio: aspectOf(item.settings.aspect_ratio) }}>
       {item.status === 'done' && <Media item={item} onReady={onReady} />}
@@ -1200,9 +1244,14 @@ function ShortVideoTool({ tool, options, itemId }) {
   const [ratio, setRatio] = useState('9:16');
   const [language, setLanguage] = useState('English');
   const [sound, setSound] = useState(true);
+  const sizes = videoSizesOf(options.videoCaps, conf.model || 'alibaba/wan-3.0');
+  const [size, setSize] = useState(() => defaultVideoSize(sizes));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [items, setItems] = useState([]);
+  // "a 10 second video…" in the prompt while the Length says something else
+  const asked = Number((/(\d{1,3})\s*(?:-\s*)?(?:seconds?|secs?|sec\b|s\b)/i.exec(prompt) || [])[1]) || 0;
+  const lengthNote = asked && asked !== seconds ? (asked > (conf.max_seconds || 30) ? `Your prompt asks for ${asked} seconds; the longest is ${conf.max_seconds || 30} seconds.` : `Your prompt says ${asked} seconds, but Length is ${seconds} seconds.`) : '';
   const sel = useSelection((ids) => setItems((list) => list.filter((x) => !ids.includes(x.id))));
 
   // opened from the Library (?item=), or the videos made before on this page
@@ -1236,7 +1285,7 @@ function ShortVideoTool({ tool, options, itemId }) {
     setBusy(true);
     sel.stop();
     try {
-      const made = await createShortVideo({ prompt, style, seconds, ratio, language, sound });
+      const made = await createShortVideo({ prompt, style, seconds, ratio, language, sound, resolution: size });
       setItems((list) => [made, ...list.filter((x) => x.id !== made.id)]);
       navigate(toolPath(tool, made.id), { replace: true });
     } catch (err) {
@@ -1320,6 +1369,16 @@ function ShortVideoTool({ tool, options, itemId }) {
       </div>
       <div className={q.field} role="radiogroup" aria-label="Length">
         <p className={q.fieldLabel}>Length</p>
+        {lengthNote && (
+          <p className={q.lengthNote} role="status">
+            {lengthNote}{' '}
+            {asked <= (conf.max_seconds || 30) && conf.lengths.includes(asked) && (
+              <button type="button" className={q.linkBtn} onClick={() => setSeconds(asked)} disabled={busy}>
+                Use {asked}s
+              </button>
+            )}
+          </p>
+        )}
         <div className={q.lengths}>
           {conf.lengths.map((n) => (
             <button key={n} type="button" role="radio" aria-checked={seconds === n} className={cx(q.lenBtn, seconds === n && q.lenOn)} onClick={() => setSeconds(n)} disabled={busy}>
@@ -1330,7 +1389,8 @@ function ShortVideoTool({ tool, options, itemId }) {
       </div>
       <div className={q.rows}>
         <RowSelect icon={IconRatio} label="Ratio" value={ratio} options={conf.ratios.map((r) => ({ value: r, label: RATIOS[r] || r }))} onChange={setRatio} disabled={busy} />
-        <RowSelect icon={IconGlobe} label="Spoken words in" value={language} options={conf.languages.map((l) => ({ value: l, label: l }))} onChange={setLanguage} disabled={busy || !sound} />
+        <RowSelect icon={IconSize} label="Resolution" value={size} options={sizes.map((r) => ({ value: r, label: VIDEO_SIZES[r] || r }))} onChange={setSize} disabled={busy} />
+        <RowSelect icon={IconGlobe} label="Spoken words in" value={language} options={conf.languages.map((l) => ({ value: l, label: l }))} onChange={setLanguage} disabled={busy || !sound} wide />
       </div>
       <Toggle label="Sound: music, effects and voices" on={sound} onChange={setSound} disabled={busy} />
       <FormError text={error} />
@@ -1510,6 +1570,7 @@ function AudioTool({ tool, options }) {
   const [language, setLanguage] = useState('Hindi');
   const [manner, setManner] = useState(MANNERS[0]);
   const [speed, setSpeed] = useState(1);
+  const [details, setDetails] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [run, setRun] = useState({ text: '', items: [], pending: false });
@@ -1539,7 +1600,8 @@ function AudioTool({ tool, options }) {
     const same = run.items.length > 0 && sameText(text, run.text);
     setRun((r) => (same ? { ...r, pending: true } : { text, items: [], pending: true }));
     try {
-      const made = await createAudio({ model: modelId, voice, text, instructions: model?.instructions && manner !== 'Natural' ? manner : '', speed: model?.speed ? speed : 1, language });
+      const direction = [manner !== 'Natural' ? manner : '', details.trim()].filter(Boolean).join('. ');
+      const made = await createAudio({ model: modelId, voice, text, instructions: model?.instructions ? direction : '', speed: model?.speed ? speed : 1, language });
       setFresh(made.id);
       setRun((r) => ({ ...r, text, items: [made, ...r.items], pending: false }));
     } catch (err) {
@@ -1563,6 +1625,16 @@ function AudioTool({ tool, options }) {
         {model?.instructions && <RowSelect icon={IconSliders} label="How it sounds" value={manner} options={MANNERS.map((m) => ({ value: m, label: m }))} onChange={setManner} disabled={busy} />}
         {model?.speed && <RowSelect icon={IconSpeed} label="Speed" value={speed} options={SPEEDS.map((s) => ({ value: s, label: `${s}×` }))} onChange={(v) => setSpeed(Number(v))} disabled={busy} />}
       </div>
+      <Field
+        id={`${uid}-details`}
+        label="Extra details (optional)"
+        value={details}
+        onChange={setDetails}
+        max={400}
+        area
+        placeholder={model?.instructions ? 'How it should be read: e.g. slow and soft, pause after each line, excited at the end, Indian accent.' : 'This voice model reads the text exactly as written and does not follow directions. Choose a Gemini voice model to add directions.'}
+        disabled={busy || !model?.instructions}
+      />
       <FormError text={error} />
       <GenerateBar busy={busy} />
     </>

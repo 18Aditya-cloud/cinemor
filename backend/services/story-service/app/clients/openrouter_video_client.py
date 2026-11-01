@@ -181,8 +181,15 @@ class OpenRouterVideoClient:
         *,
         interval_seconds: int = 10,
         max_wait_seconds: int = 1800,
+        on_wait=None,
     ) -> dict[str, Any]:
-        """Poll until the job completes or reaches a terminal state."""
+        """
+        Poll until the job completes or reaches a terminal state.
+
+        A paid job keeps running at OpenRouter whatever happens here, so a passing network or server error while
+        asking about it is not a failure: it is asked again (up to 6 times in a row). `on_wait()` is called on every
+        round (callers use it to show they are still alive, see app/services/job_runner.py).
+        """
         import asyncio
         import time
 
@@ -194,9 +201,18 @@ class OpenRouterVideoClient:
         }
 
         deadline = time.monotonic() + max_wait_seconds
+        misses = 0
 
         while time.monotonic() < deadline:
-            job = await self.get_job(job_id)
+            try:
+                job = await self.get_job(job_id)
+                misses = 0
+            except (httpx.HTTPError, OpenRouterVideoError) as exc:
+                misses += 1
+                if misses > 6:
+                    raise OpenRouterVideoError(f"Could not reach the video model to check job {job_id}: {exc}") from exc
+                await asyncio.sleep(interval_seconds)
+                continue
             status = job.get("status")
 
             if status in terminal_states:
@@ -207,6 +223,11 @@ class OpenRouterVideoClient:
                     )
                 return job
 
+            if on_wait is not None:
+                try:
+                    on_wait()
+                except Exception:  # noqa: BLE001 - a heartbeat must never stop the wait
+                    pass
             await asyncio.sleep(interval_seconds)
 
         raise TimeoutError(
@@ -214,6 +235,19 @@ class OpenRouterVideoClient:
             f"{max_wait_seconds} seconds. Its job ID is preserved "
             "so generation can be checked again later."
         )
+
+    async def download_with_retry(self, job: dict[str, Any], output_path: str, *, attempts: int = 3) -> str:
+        """download_video, tried again on a passing error (downloading a finished video costs nothing)."""
+        import asyncio
+
+        last: Exception | None = None
+        for attempt in range(attempts):
+            try:
+                return await self.download_video(job, output_path)
+            except (httpx.HTTPError, OpenRouterVideoError) as exc:
+                last = exc
+                await asyncio.sleep(2 * (attempt + 1))
+        raise last or OpenRouterVideoError("The video could not be downloaded.")
 
     async def download_video(
         self,

@@ -126,6 +126,9 @@ Rules
   light. Self-contained (repeat the characters' looks briefly). Nothing written on screen, no captions, no logos.
 - action: what moves during the shot, in time order, physically clear (one or two main movements; no sudden jumps).
 - camera: one camera move or "static".
+- ONLY what was asked: do not add people, animals, objects, places or events that the prompt does not mention or
+  clearly need. If the prompt names one character, the film has that one character (at most an unnamed background
+  crowd when the place needs it). Never invent someone for a character to talk to.
 - sound: what is heard in the shot (ambience, effects, music mood). {sound_rule}
 - line: {line_rule}
 - Ratio {ratio}: compose for it.
@@ -213,12 +216,14 @@ class ShortVideoMaker:
         return item
 
     def _update(self, item: QuickCreation, **content) -> None:
+        self.db.refresh(item)
         data = dict(item.content or {})
         data.update(content)
         item.content = data
         self.db.commit()
 
     def _set_shot(self, item: QuickCreation, no: int, **changes) -> None:
+        self.db.refresh(item)
         data = dict(item.content or {})
         data["shots"] = [{**s, **changes} if s["no"] == no else s for s in data.get("shots", [])]
         item.content = data
@@ -249,7 +254,12 @@ class ShortVideoMaker:
             else "Choose the look that suits the prompt best. If the prompt names a look (anime, 3D, cartoon, realistic, "
             "claymation, watercolor...), use exactly that look."
         )
-        sound_rule = "The film has sound." if sound else "The film is silent: write sound as an empty string."
+        sound_rule = (
+            "The film has sound, and the sound starts on the very first frame of every shot (no silent start)."
+            if sound
+            else "The film is silent: write sound as an empty string."
+        )
+        quotes = quoted_lines(prompt)
         line_rule = (
             f'a short spoken line in {language} only (at most {WORDS_PER_SECOND:.0f} words per second of the shot), '
             f'or "" when nobody speaks. Only add speech when it helps the film or the person asked for it. '
@@ -257,6 +267,12 @@ class ShortVideoMaker:
             if sound
             else 'always "" (silent film).'
         )
+        if sound and quotes:
+            line_rule += (
+                " The prompt gives words in quotes: each of these must be spoken EXACTLY as written, word for word, "
+                "complete, in one shot, by the one who says them in the prompt: "
+                + " | ".join(f'"{q}"' for q in quotes)
+            )
         system = PLAN_SYSTEM_PROMPT.format(
             seconds=seconds,
             shots_rule=_shots_rule(seconds),
@@ -272,6 +288,7 @@ class ShortVideoMaker:
         if model_id:
             from app.clients.openrouter_client import OpenRouterClient
 
+            # (a second call only when the first answer is not usable JSON)
             for attempt in range(2):
                 try:
                     text = await OpenRouterClient().generate(model_id=model_id, system_prompt=system, user_prompt=prompt, temperature=0.7 if attempt == 0 else 0.4)
@@ -281,11 +298,12 @@ class ShortVideoMaker:
                 if data and isinstance(data.get("shots"), list) and data["shots"]:
                     break
                 data = None
-        return self._normalize(data, prompt=prompt, style=style, seconds=seconds, sound=sound, durations=durations)
+        return self._normalize(data, prompt=prompt, style=style, seconds=seconds, sound=sound, durations=durations, quotes=quotes)
 
-    def _normalize(self, data: dict[str, Any] | None, *, prompt: str, style: str, seconds: int, sound: bool, durations: list[int]) -> dict[str, Any]:
+    def _normalize(self, data: dict[str, Any] | None, *, prompt: str, style: str, seconds: int, sound: bool, durations: list[int], quotes: list[str] | None = None) -> dict[str, Any]:
         """The plan as the maker uses it; a plain one-shot plan from the prompt when the planner failed."""
         chosen = STYLES.get(style, STYLES["auto"])["prompt"]
+        quotes = quotes or []
         if not data:
             data = {
                 "title": _clean(prompt, 80),
@@ -294,7 +312,7 @@ class ShortVideoMaker:
                 "music": "",
                 "setting": "",
                 "characters": [],
-                "shots": [{"seconds": seconds, "frame": prompt, "action": prompt, "camera": "slow push in", "sound": "", "line": "", "speaker": ""}],
+                "shots": [{"seconds": seconds, "frame": prompt, "action": prompt, "camera": "static", "sound": "", "line": "", "speaker": ""}],
             }
         look = _clean(data.get("look"), 900)
         if chosen and chosen.split(",")[0].lower() not in look.lower():
@@ -312,7 +330,7 @@ class ShortVideoMaker:
             line = _clean(s.get("line"), 400) if sound else ""
             words = line.split()
             limit = max(3, int(length * WORDS_PER_SECOND))
-            if len(words) > limit:
+            if len(words) > limit and not any(_same(line, q) for q in quotes):
                 line = " ".join(words[:limit])
             shots.append(
                 {
@@ -328,6 +346,16 @@ class ShortVideoMaker:
                     "clip_status": "waiting",
                 }
             )
+        # every quoted line of the prompt is spoken, exactly as written (the planner may have changed or dropped one)
+        if sound:
+            for quote in quotes:
+                if any(_same(s["line"], quote) for s in shots):
+                    continue
+                near = next((s for s in shots if s["line"] and _overlap(s["line"], quote) >= 0.5), None)
+                target = near or next((s for s in reversed(shots) if not s["line"]), shots[-1])
+                target["line"] = quote
+                target["speaker"] = target["speaker"] or (characters[0]["name"] if characters else "Narrator")
+                target["exact"] = True
         return {
             "title": _clean(data.get("title") or prompt, 120),
             "logline": _clean(data.get("logline"), 400),
@@ -347,19 +375,20 @@ class ShortVideoMaker:
             f"Characters, exactly as described: {cast}" if cast else "",
             f"Setting: {plan['setting']}" if plan.get("setting") else "",
             f"A single {ratio} frame from a film, beautifully composed, sharp and detailed.",
+            "Show only what is described: no extra people, animals or objects.",
             "No text, no letters, no captions, no subtitles, no watermark, no logo, no borders, no split panels.",
         ]
         return " ".join(p for p in parts if p)
 
-    async def _draw(self, prompt: str, ratio: str, references: list[str]) -> tuple[bytes, str]:
+    async def _draw(self, prompt: str, ratio: str, references: list[str], resolution: str = "1K") -> tuple[bytes, str]:
         model = self.frame_model()
         try:
-            pictures = await qc.generate_images(model_id=model, prompt=prompt, aspect_ratio=ratio, count=1, references=references or None)
+            pictures = await qc.generate_images(model_id=model, prompt=prompt, aspect_ratio=ratio, count=1, references=references or None, resolution=resolution)
         except qc.QuickCreateProviderError:
             if not references:
                 raise
             # some models refuse references; the look is in the prompt too
-            pictures = await qc.generate_images(model_id=model, prompt=prompt, aspect_ratio=ratio, count=1)
+            pictures = await qc.generate_images(model_id=model, prompt=prompt, aspect_ratio=ratio, count=1, resolution=resolution)
         return pictures[0]
 
     # ============================================================ 3. clips
@@ -370,52 +399,37 @@ class ShortVideoMaker:
             f"Action: {shot['action']}",
             f"Camera: {shot['camera']}.",
             f"Characters keep exactly their look from the first frame. {cast}" if cast else "",
+            "Only what is in the first frame and the action: no new people, animals or objects appear.",
         ]
         if sound:
             heard = "; ".join(x for x in (shot.get("sound"), plan.get("music")) if x)
-            if heard:
-                parts.append(f"Sound: {heard}.")
+            parts.append(f"Sound starts on the very first frame, no silent start. {('Sound: ' + heard + '.') if heard else ''}".strip())
             if shot.get("line"):
                 who = shot.get("speaker") or "A voice"
+                exact = "word for word, exactly as written, the whole line, nothing added" if shot.get("exact") else "exactly"
                 if who.lower() == "narrator":
-                    parts.append(f'A narrator says in {language}, clearly: "{shot["line"]}"')
+                    parts.append(f'A narrator says in {language}, clearly, {exact}: "{shot["line"]}"')
                 else:
-                    parts.append(f'{who} speaks {language} with natural lip-sync and says exactly: "{shot["line"]}"')
+                    parts.append(f'{who} speaks {language} with natural lip-sync and says, {exact}: "{shot["line"]}"')
                 parts.append(f"Speech in {language} only.")
         parts.append("Smooth natural motion, consistent characters, no text or captions on screen, no morphing, no flicker.")
         return " ".join(p for p in parts if p)
 
-    async def _film(self, client: OpenRouterVideoClient, item: QuickCreation, shot: dict[str, Any], frame: Path, mime: str, *, prompt: str, ratio: str, resolution: str | None, sound: bool, seed: int | None, work: Path) -> Path:
-        frames = [{"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(frame.read_bytes()).decode('ascii')}"}, "frame_type": "first_frame"}]
-        last_error: Exception | None = None
-        for attempt in range(2):  # one more try if the model fails a shot
-            try:
-                submission = await client.submit_video(
-                    model=VIDEO_MODEL,
-                    prompt=prompt,
-                    duration=shot["seconds"],
-                    aspect_ratio=ratio,
-                    resolution=resolution,
-                    generate_audio=True if sound else False,
-                    frame_images=frames,
-                    seed=seed if attempt == 0 else None,
-                )
-                job = await client.poll_job(submission["id"], interval_seconds=8, max_wait_seconds=1500)
-                clip = work / f"shot-{shot['no']:02d}.mp4"
-                await client.download_video(job, str(clip))
-                return clip
-            except (OpenRouterVideoError, TimeoutError) as exc:
-                last_error = exc
-        raise last_error or OpenRouterVideoError("The video model could not make this shot.")
-
     # ============================================================ the whole run
     async def run(self, item_id: int) -> None:
+        """
+        Makes (or, after a server restart, goes on making) one short video. Each step is saved as soon as it is
+        done: the plan, every shot's picture, every clip (and, before waiting for it, the video model's job id),
+        so a restart never pays twice for anything.
+        """
+        from app.services import clip_joiner
+        from app.services.job_runner import heartbeat
         from app.services.quick_create_service import STORAGE, QuickCreateError
 
         item = self._item(item_id)
-        if item is None:
+        if item is None or item.status != "working":
             return
-        work = Path(tempfile.mkdtemp(prefix=f"qc-short-{item.id}-"))
+        beat = heartbeat(QuickCreation, item_id)
         cfg = item.settings or {}
         seconds, ratio, style = int(cfg.get("seconds") or 15), cfg.get("aspect_ratio") or "9:16", cfg.get("style") or "auto"
         language, sound = cfg.get("language") or "English", bool(cfg.get("sound", True))
@@ -431,34 +445,49 @@ class ShortVideoMaker:
             ratios = info.get("supported_aspect_ratios") or []
             aspect = ratio if not ratios or ratio in ratios else None
             resolutions = info.get("supported_resolutions") or []
-            resolution = next((r for r in ["720p", "1080p", "480p"] if r in resolutions), resolutions[0] if resolutions else None)
+            wanted = cfg.get("resolution")
+            resolution = wanted if wanted and (not resolutions or wanted in resolutions) else next(
+                (r for r in ["720p", "1080p", "480p"] if r in resolutions), resolutions[0] if resolutions else None
+            )
             seed = (item.id * 7919) % 2_000_000_000 if info.get("seed") is not False else None
             can_sound = info.get("generate_audio") is not False
             sound = sound and can_sound
 
-            # 1. plan
-            self._update(item, stage="planning")
-            plan = await self.plan(prompt=item.prompt, style=style, seconds=seconds, ratio=ratio, language=language, sound=sound, durations=durations)
-            if self._stopped(item):
-                return
-            item.title = plan["title"][:300] or item.title
-            self._update(item, stage="frames", plan={k: v for k, v in plan.items() if k != "shots"}, shots=plan["shots"])
+            # 1. plan (once)
+            if not (item.content or {}).get("plan") or not (item.content or {}).get("shots"):
+                self._update(item, stage="planning")
+                plan = await self.plan(prompt=item.prompt, style=style, seconds=seconds, ratio=ratio, language=language, sound=sound, durations=durations)
+                if self._stopped(item):
+                    return
+                self._update(item, stage="frames", plan={k: v for k, v in plan.items() if k != "shots"}, shots=plan["shots"])
+                item.title = plan["title"][:300] or item.title
+                self.db.commit()
+            content = item.content or {}
+            plan = {**content["plan"], "shots": content["shots"]}
 
-            # 2. frames, in order (shot 1's picture is the reference for the rest)
+            # 2. frames, in order (shot 1's picture is the reference for the rest); ones made before are kept
             frames: dict[int, tuple[Path, str]] = {}
             reference: list[str] = []
             for shot in plan["shots"]:
+                beat()
+                done = self.service.path_of(shot.get("frame_key")) if shot.get("frame_status") == "done" else None
+                if done is not None:
+                    frames[shot["no"]] = (done, shot.get("frame_mime") or "image/png")
+                    if not reference:
+                        reference = [f"data:{shot.get('frame_mime') or 'image/png'};base64,{base64.b64encode(done.read_bytes()).decode('ascii')}"]
+                    continue
                 if self._stopped(item):
                     return
                 self._set_shot(item, shot["no"], frame_status="making")
-                data, mime = await self._draw(self._frame_prompt(plan, shot, ratio), ratio, reference)
+                data, mime = await self._draw(self._frame_prompt(plan, shot, ratio), ratio, reference, cfg.get("image_resolution") or "1K")
                 ext = ".jpg" if "jpeg" in mime else ".webp" if "webp" in mime else ".png"
                 key = self.service._save(item.user_id, data, ext)
                 frames[shot["no"]] = (STORAGE / key, mime)
+                self._set_shot(item, shot["no"], frame_status="done", frame_key=key, frame_mime=mime)
                 if not reference:
                     reference = [f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"]
                     item.source_key, item.source_mime_type = key, mime  # the cover
-                self._set_shot(item, shot["no"], frame_status="done", frame_key=key, frame_mime=mime)
+                    self.db.commit()
 
             # 3. clips, a few at a time
             if self._stopped(item):
@@ -469,16 +498,19 @@ class ShortVideoMaker:
 
             async def one(shot: dict[str, Any]) -> Path:
                 async with gate:
-                    if self._stopped(item):
+                    self.db.refresh(item)
+                    now = next(s for s in item.content.get("shots", []) if s["no"] == shot["no"])
+                    made = self.service.path_of(now.get("clip_key"))
+                    if made is not None:
+                        return made  # made before a restart
+                    if item.status != "working":
                         raise _Stopped
-                    self._set_shot(item, shot["no"], clip_status="making")
                     frame, mime = frames[shot["no"]]
                     clip = await self._film(
-                        client, item, shot, frame, mime,
-                        prompt=self._clip_prompt(plan, shot, total, language, sound),
-                        ratio=aspect, resolution=resolution, sound=sound, seed=seed, work=work,
+                        client, item, now, frame, mime,
+                        prompt=self._clip_prompt(plan, now, total, language, sound),
+                        ratio=aspect, resolution=resolution, sound=sound, seed=seed, beat=beat,
                     )
-                    self._set_shot(item, shot["no"], clip_status="done")
                     return clip
 
             results = await asyncio.gather(*(one(s) for s in plan["shots"]), return_exceptions=True)
@@ -489,29 +521,36 @@ class ShortVideoMaker:
                 raise failed
             clips = list(results)
 
-            # 4. join
+            # 4. join: the quiet lead-in of the first shot cut away, a short crossfade between shots
             if self._stopped(item):
                 return
             self._update(item, stage="joining")
             size = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (720, 720)}.get(ratio, (1280, 720))
-            if len(clips) == 1:
-                final = clips[0]
-            else:
-                from app.services.video_assembly_service import VideoAssemblyService
-
-                final = await asyncio.to_thread(VideoAssemblyService().assemble, list(clips), f"short-{item.id}-{uuid.uuid4().hex[:8]}.mp4", resolution=size)
             key = f"{item.user_id}/{uuid.uuid4().hex}.mp4"
             target = STORAGE / key
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(final), target)
+            try:
+                await asyncio.to_thread(clip_joiner.join, clips, target, size=size, crossfade=0.2, trim_lead=True)
+            except Exception:  # noqa: BLE001 - plain join as a fallback
+                from app.services.video_assembly_service import VideoAssemblyService
+
+                final = clips[0] if len(clips) == 1 else await asyncio.to_thread(
+                    VideoAssemblyService().assemble, list(clips), f"short-{item.id}-{uuid.uuid4().hex[:8]}.mp4", resolution=size, crossfade=0
+                )
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(final, target)
             if self._stopped(item):
                 target.unlink(missing_ok=True)
                 return
+            try:
+                length = round(clip_joiner.probe(target)[0], 1)
+            except Exception:  # noqa: BLE001
+                length = None
+            self._update(item, stage="done", seconds_made=length)
             item.storage_key = key
             item.mime_type = "video/mp4"
             item.file_size_bytes = target.stat().st_size
             item.status = "done"
-            self._update(item, stage="done")
+            self.db.commit()
         except Exception as exc:  # noqa: BLE001 - every failure is shown on the item
             self.db.rollback()
             item = self.db.get(QuickCreation, item_id)
@@ -530,5 +569,80 @@ class ShortVideoMaker:
                 ]
                 item.content = data
                 self.db.commit()
-        finally:
-            shutil.rmtree(work, ignore_errors=True)
+
+    async def _film(self, client: OpenRouterVideoClient, item: QuickCreation, shot: dict[str, Any], frame: Path, mime: str, *, prompt: str, ratio: str | None, resolution: str | None, sound: bool, seed: int | None, beat) -> Path:
+        """
+        One shot. A job already sent (before a restart) is only waited for, never sent again. A clip that comes back
+        clearly shorter than asked (under 70%) is made once more; a job the model reports as failed (not charged) is
+        tried once more. A job that is slow or a download that breaks is never sent again (it was paid for).
+        """
+        from app.services import clip_joiner
+        from app.services.quick_create_service import STORAGE
+
+        frames = [{"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(frame.read_bytes()).decode('ascii')}"}, "frame_type": "first_frame"}]
+        key = f"{item.user_id}/parts/short-{item.id}-{shot['no']:02d}.mp4"
+        target = STORAGE / key
+        tries = int(shot.get("tries") or 0)
+        job_id = shot.get("clip_job_id")
+        while True:
+            if not job_id:
+                if tries >= 2:
+                    raise OpenRouterVideoError("The video model could not make this shot.")
+                tries += 1
+                submission = await client.submit_video(
+                    model=VIDEO_MODEL,
+                    prompt=prompt,
+                    duration=shot["seconds"],
+                    aspect_ratio=ratio,
+                    resolution=resolution,
+                    generate_audio=True if sound else False,
+                    frame_images=frames,
+                    seed=seed if tries == 1 else None,
+                )
+                job_id = submission["id"]
+                # saved before waiting: after a restart this job is only checked again, never sent again
+                self._set_shot(item, shot["no"], clip_status="making", clip_job_id=job_id, tries=tries, resolution=resolution)
+            else:
+                self._set_shot(item, shot["no"], clip_status="making")
+            try:
+                job = await client.poll_job(job_id, interval_seconds=8, max_wait_seconds=2400, on_wait=beat)
+            except OpenRouterVideoError as exc:
+                if "ended with status" in str(exc) and tries < 2:
+                    job_id = None  # the model gave up on it (not charged): one more try
+                    self._set_shot(item, shot["no"], clip_job_id=None)
+                    continue
+                raise
+            await client.download_with_retry(job, str(target))
+            try:
+                got = clip_joiner.probe(target)[0]
+            except Exception:  # noqa: BLE001
+                got = float(shot["seconds"])
+            if got < 0.7 * shot["seconds"] and tries < 2:
+                # clearly shorter than asked: made once more (the shorter one is kept if that fails too)
+                job_id = None
+                self._set_shot(item, shot["no"], clip_job_id=None, short_clip=round(got, 1))
+                try:
+                    return await self._film(client, item, {**shot, "clip_job_id": None, "tries": tries}, frame, mime, prompt=prompt, ratio=ratio, resolution=resolution, sound=sound, seed=None, beat=beat)
+                except Exception:  # noqa: BLE001 - keep the first clip
+                    pass
+            self._set_shot(item, shot["no"], clip_status="done", clip_key=key, clip_seconds=round(got, 1))
+            return target
+
+
+def quoted_lines(prompt: str) -> list[str]:
+    """Words the person put in quotes: they are to be spoken exactly."""
+    found = re.findall(r'["“”]([^"“”]{1,200})["“”]', prompt or "")
+    return [re.sub(r"\s+", " ", q).strip() for q in found if q.strip()][:4]
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"\w+", (text or "").lower())
+
+
+def _same(a: str, b: str) -> bool:
+    return _words(a) == _words(b) or (bool(_words(b)) and " ".join(_words(b)) in " ".join(_words(a)))
+
+
+def _overlap(a: str, b: str) -> float:
+    wa, wb = set(_words(a)), set(_words(b))
+    return len(wa & wb) / len(wb) if wb else 0.0

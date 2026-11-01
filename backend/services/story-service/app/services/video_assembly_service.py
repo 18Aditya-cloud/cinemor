@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from moviepy import VideoFileClip, concatenate_videoclips
@@ -26,13 +25,38 @@ class VideoAssemblyService:
         *,
         fps: int = 24,
         resolution: tuple[int, int] = (1280, 720),
+        crossfade: float = 0.25,
+        trim_silence: bool = False,
     ) -> Path:
         """
         Concatenate scene clips in the supplied storyboard order.
 
         Existing source clips are never modified.
         Audio tracks are retained when present in the source clips.
+
+        The clips are joined with ffmpeg (app/services/clip_joiner.py): same size without stretching, same frame
+        rate and sound format, a short crossfade of picture and sound at every join instead of a hard cut, and even
+        loudness; `trim_silence` also cuts the quiet start and end of each clip (speech). If that fails for any
+        reason, the clips are joined the old way (moviepy, plain cuts).
         """
+        if clip_paths and Path(output_filename).name == output_filename and output_filename.lower().endswith(".mp4"):
+            from app.services import clip_joiner
+
+            try:
+                paths = [Path(path).resolve() for path in clip_paths]
+                if all(path.is_file() for path in paths):
+                    return clip_joiner.join(
+                        paths,
+                        self.output_dir / output_filename,
+                        size=resolution,
+                        fps=fps,
+                        crossfade=crossfade,
+                        trim_silence=trim_silence,
+                    )
+            except Exception:  # noqa: BLE001 - fall back to the plain join below
+                import logging
+
+                logging.getLogger(__name__).warning("Smooth join failed; joining with plain cuts", exc_info=True)
         if not clip_paths:
             raise VideoAssemblyError("No scene clips were provided.")
 

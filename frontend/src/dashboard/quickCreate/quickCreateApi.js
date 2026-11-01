@@ -40,6 +40,9 @@ export async function getOptions() {
     videoModels: d.video_models || [],
     defaultVideoModel: d.default_video_model || '',
     audioModels: d.audio_models || [],
+    imageResolutions: d.image_resolutions || ['1K', '2K', '4K'],
+    // per video model: { resolutions, ratios, durations } (OpenRouter's live list)
+    videoCaps: d.video_capabilities || {},
     ratios: d.aspect_ratios || ['16:9', '9:16', '1:1'],
     limits: d.limits || {},
     // Short video: the model is fixed (Wan 3.0); looks, lengths (seconds), ratios and spoken languages
@@ -48,11 +51,11 @@ export async function getOptions() {
 }
 
 /** Character, location or image: resolves the new pictures. */
-export async function createPictures({ kind, model, prompt, ratio, count, details = {}, improve = false, references = [] }) {
+export async function createPictures({ kind, model, prompt, ratio, count, details = {}, improve = false, references = [], resolution = '1K' }) {
   if (!isBackendConnected) return offline();
   const d = await request(`${BASE}/pictures`, {
     method: 'POST',
-    body: { kind, model_id: model, prompt: prompt.trim(), aspect_ratio: ratio, count: Number(count) || 1, details, improve, references },
+    body: { kind, model_id: model, prompt: prompt.trim(), aspect_ratio: ratio, count: Number(count) || 1, details, improve, references, resolution },
   });
   return (d.items || []).map(itemView);
 }
@@ -75,28 +78,37 @@ export async function showStoryVersion(id, number) {
 }
 
 /** Starts an avatar video; it is made in the background (read it again with getItem). */
-export async function createAvatarVideo({ file, script, model, ratio, language, voiceStyle, consent }) {
+export async function createAvatarVideo({ file, script, model, ratio, language, voiceStyle, consent, resolution = '', details = '' }) {
   if (!isBackendConnected) return offline();
   const form = new FormData();
   form.append('image', file);
   form.append('script', script.trim());
   form.append('model_id', model);
   form.append('aspect_ratio', ratio);
-  form.append('language', language || 'English');
+  form.append('language', language || ''); // '' = spoken as written (no translation)
   form.append('voice_style', voiceStyle || '');
+  form.append('resolution', resolution || '');
+  form.append('details', (details || '').trim());
   form.append('consent', consent ? 'true' : 'false');
   return itemView(await request(`${BASE}/avatar-videos`, { method: 'POST', body: form }));
 }
 
 /** Starts a short video (Wan 3.0); it is made in the background (read it again with getItem). */
-export async function createShortVideo({ prompt, style, seconds, ratio, language, sound }) {
+export async function createShortVideo({ prompt, style, seconds, ratio, language, sound, resolution = '' }) {
   if (!isBackendConnected) return offline();
   return itemView(
     await request(`${BASE}/short-videos`, {
       method: 'POST',
-      body: { prompt: prompt.trim(), style, seconds: Number(seconds), aspect_ratio: ratio, language, sound: Boolean(sound) },
+      body: { prompt: prompt.trim(), style, seconds: Number(seconds), aspect_ratio: ratio, language, sound: Boolean(sound), resolution },
     }),
   );
+}
+
+/** What each video model offers: { [model id]: { resolutions, ratios, durations } } (for the Animation module). */
+export async function getVideoCapabilities() {
+  if (!isBackendConnected) return {};
+  const d = await request(`${BASE}/video-capabilities`);
+  return d.models || {};
 }
 
 /** Stops a short video being made. */
