@@ -28,3 +28,4 @@ moviepy>=2.2.1,<3
 # allows it (or when film assembly moves to plain ffmpeg).
 Pillow>=11.3.0,<12
 jsonschema
+google-cloud-storage

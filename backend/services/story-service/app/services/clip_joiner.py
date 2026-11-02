@@ -17,7 +17,9 @@ If anything here fails, callers fall back to their old joiner.
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 
@@ -36,6 +38,23 @@ def _ffmpeg() -> str:
 
 def _run(args: list[str], timeout: int = 900) -> subprocess.CompletedProcess:
     return subprocess.run([_ffmpeg(), "-hide_banner", "-nostdin", *args], capture_output=True, text=True, timeout=timeout)
+
+
+_SHORT_SIDE = {"480p": 480, "720p": 720, "768p": 768, "1080p": 1080, "2K": 1440, "4K": 2160}
+
+
+def frame_size(ratio: str | None, resolution: str | None) -> tuple[int, int]:
+    """The output size for a ratio and a chosen resolution (its short side), so a 1080p video stays 1080p."""
+    short = _SHORT_SIDE.get(resolution or "", 720)
+    try:
+        w, h = (float(x) for x in (ratio or "16:9").split(":"))
+    except ValueError:
+        w, h = 16.0, 9.0
+    if w >= h:
+        width, height = round(short * w / h), short
+    else:
+        width, height = short, round(short * h / w)
+    return width - width % 2, height - height % 2
 
 
 def probe(path: Path) -> tuple[float, bool]:
@@ -88,85 +107,124 @@ def join(
     trim_lead: bool = False,
     normalize_loudness: bool = True,
 ) -> Path:
-    """Join `clips` (in order) into `output` (MP4, H.264 + AAC)."""
+    """
+    Join `clips` (in order) into `output` (MP4, H.264 + AAC).
+
+    Low on memory, so it fits a small server (Render's 512 MB instances): instead of one ffmpeg run that opens every
+    clip at once (which held ~2 GB for six 1080p clips and got the server killed), it works piece by piece:
+      1. each clip's middle part is made on its own (one clip open at a time);
+      2. each crossfade is made from only the last moment of one clip and the first moment of the next;
+      3. the pieces are put one after the other without re-encoding the picture, and the sound's loudness is
+         evened out once over the whole video.
+    Every piece is a whole number of frames long, with sound of exactly the same length, so picture and sound
+    stay in step across the whole video.
+    """
     if not clips:
         raise ClipJoinError("No clips to join.")
     width, height = size
     width -= width % 2
     height -= height % 2
 
-    inputs: list[str] = []
-    parts: list[tuple[float, bool]] = []  # (length after trimming, has sound)
+    spans: list[tuple[float, int, bool]] = []  # (where it starts, length in frames, has sound)
     for i, clip in enumerate(clips):
         duration, has_audio = probe(clip)
         start, end = speech_bounds(clip, duration) if trim_silence and has_audio else (0.0, duration)
         if trim_lead and i == 0 and has_audio and not trim_silence:
             # only the quiet lead-in of the very first clip (at most 1.2 s), the rest is kept as made
             start = min(speech_bounds(clip, duration)[0], 1.2)
-        inputs += ["-ss", f"{start:.3f}", "-to", f"{end:.3f}", "-i", str(clip)]
-        parts.append((end - start, has_audio))
+        spans.append((start, max(1, int(round((end - start) * fps))), has_audio))
 
-    n = len(clips)
-    shortest = min(length for length, _ in parts)
-    fade = max(0.0, min(crossfade, shortest / 3)) if n > 1 else 0.0
+    n = len(spans)
+    shortest = min(frames for _, frames, _ in spans)
+    fade_frames = int(round(max(0.0, min(crossfade, shortest / fps / 3)) * fps)) if n > 1 else 0
+    fade = fade_frames / fps
 
-    chains: list[str] = []
-    for i, (length, has_audio) in enumerate(parts):
-        chains.append(
-            f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,"
-            f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={fps},format=yuv420p,"
-            f"settb=AVTB,setpts=PTS-STARTPTS[v{i}]"
-        )
+    picture = (
+        f"scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black,"
+        f"setsar=1,fps={fps},format=yuv420p,settb=AVTB"
+    )
+    sound = "aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo"
+    # one encoding thread and a short look-ahead: ~250 MB at 1080p instead of ~500 MB, at the same quality setting
+    encode = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-threads", "1", "-x264-params", "rc-lookahead=10", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le"]
+
+    def video_of(index: int, label: str, frames: int) -> str:
+        # padded with its last frame, then cut to exactly `frames`
+        return f"[{index}:v]{picture},tpad=stop_mode=clone:stop_duration=1,trim=end_frame={frames},setpts=PTS-STARTPTS[{label}]"
+
+    def audio_of(index: int, has_audio: bool, label: str, seconds: float) -> str:
         if has_audio:
-            chains.append(f"[{i}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asetpts=PTS-STARTPTS[a{i}]")
-        else:
-            chains.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{length:.3f},asetpts=PTS-STARTPTS[a{i}]")
+            return f"[{index}:a]{sound},apad,atrim=end={seconds:.6f},asetpts=PTS-STARTPTS[{label}]"
+        return f"anullsrc=r=48000:cl=stereo,aformat=sample_fmts=s16,atrim=end={seconds:.6f},asetpts=PTS-STARTPTS[{label}]"
 
-    video, audio = "[v0]", "[a0]"
-    offset = parts[0][0]
-    for i in range(1, n):
-        if fade > 0:
-            offset -= fade
-            chains.append(f"{video}[v{i}]xfade=transition=fade:duration={fade:.3f}:offset={offset:.3f}[vx{i}]")
-            chains.append(f"{audio}[a{i}]acrossfade=d={fade:.3f}:c1=tri:c2=tri[ax{i}]")
-        else:
-            chains.append(f"{video}[v{i}]concat=n=2:v=1:a=0[vx{i}]")
-            chains.append(f"{audio}[a{i}]concat=n=2:v=0:a=1[ax{i}]")
-        video, audio = f"[vx{i}]", f"[ax{i}]"
-        offset += parts[i][0]
-    if normalize_loudness:
-        chains.append(f"{audio}loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[aout]")
-        audio = "[aout]"
+    def make(args: list[str], target: Path) -> Path:
+        result = _run(["-y", "-filter_threads", "1", *args, *encode, str(target)])
+        if result.returncode != 0 or not target.is_file() or target.stat().st_size == 0:
+            tail = (result.stderr or "").strip().splitlines()[-3:]
+            raise ClipJoinError("Joining the clips failed: " + " | ".join(tail))
+        return target
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    result = _run(
-        [
-            "-y",
-            *inputs,
-            "-filter_complex",
-            ";".join(chains),
-            "-map",
-            video,
-            "-map",
-            audio,
-            "-c:v",
-            "libx264",
-            "-preset",
-            "medium",
-            "-crf",
-            "20",
-            "-pix_fmt",
-            "yuv420p",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "160k",
-            "-movflags",
-            "+faststart",
-            str(output),
-        ]
-    )
-    if result.returncode != 0 or not output.is_file() or output.stat().st_size == 0:
-        tail = (result.stderr or "").strip().splitlines()[-3:]
-        raise ClipJoinError("Joining the clips failed: " + " | ".join(tail))
-    return output
+    work = Path(tempfile.mkdtemp(prefix=f".{output.stem}-join-", dir=output.parent))
+    try:
+        pieces: list[Path] = []
+        for i, (start, frames, has_audio) in enumerate(spans):
+            head = fade_frames if i > 0 else 0
+            tail = fade_frames if i < n - 1 else 0
+            body = frames - head - tail
+            if body > 0:
+                begin = start + head / fps
+                seconds = body / fps
+                pieces.append(
+                    make(
+                        [
+                            "-ss", f"{begin:.3f}", "-t", f"{seconds + 1:.3f}", "-i", str(clips[i]),
+                            "-filter_complex", ";".join([video_of(0, "v", body), audio_of(0, has_audio, "a", seconds)]),
+                            "-map", "[v]", "-map", "[a]",
+                        ],
+                        work / f"{len(pieces):03d}.mkv",
+                    )
+                )
+            if tail:
+                # the crossfade into the next clip: the last `fade` of this one over the first `fade` of the next
+                nxt_start, _, nxt_audio = spans[i + 1]
+                begin = start + (frames - fade_frames) / fps
+                chains = [
+                    video_of(0, "va", fade_frames),
+                    video_of(1, "vb", fade_frames),
+                    f"[va][vb]xfade=transition=fade:duration={fade:.6f}:offset=0[v]",
+                    audio_of(0, has_audio, "aa", fade),
+                    audio_of(1, nxt_audio, "ab", fade),
+                    f"[aa][ab]acrossfade=d={fade:.6f}:c1=tri:c2=tri[a]",
+                ]
+                pieces.append(
+                    make(
+                        [
+                            "-ss", f"{begin:.3f}", "-t", f"{fade + 1:.3f}", "-i", str(clips[i]),
+                            "-ss", f"{nxt_start:.3f}", "-t", f"{fade + 1:.3f}", "-i", str(clips[i + 1]),
+                            "-filter_complex", ";".join(chains),
+                            "-map", "[v]", "-map", "[a]",
+                        ],
+                        work / f"{len(pieces):03d}.mkv",
+                    )
+                )
+
+        listing = work / "pieces.txt"
+        listing.write_text("".join(f"file '{piece.as_posix()}'\n" for piece in pieces), encoding="utf-8")
+        loudness = ["-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000"] if normalize_loudness else []
+        result = _run(
+            [
+                "-y", "-f", "concat", "-safe", "0", "-i", str(listing),
+                "-map", "0:v", "-map", "0:a",
+                "-c:v", "copy",
+                *loudness,
+                "-c:a", "aac", "-b:a", "160k",
+                "-movflags", "+faststart",
+                str(output),
+            ]
+        )
+        if result.returncode != 0 or not output.is_file() or output.stat().st_size == 0:
+            tail = (result.stderr or "").strip().splitlines()[-3:]
+            raise ClipJoinError("Joining the clips failed: " + " | ".join(tail))
+        return output
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
