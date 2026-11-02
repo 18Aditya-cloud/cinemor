@@ -1,0 +1,167 @@
+/* Quick Create's own dropdown (Picker.jsx): the setting row that opens it, and the list (shown over the page). */
+.row {
+  padding: 0;
+}
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.trigger:disabled {
+  cursor: default;
+}
+.rowOff {
+  opacity: 0.6;
+}
+.trigger:focus-visible {
+  outline: 2px solid var(--acc-500);
+  outline-offset: 2px;
+}
+.rowOpen {
+  border-color: color-mix(in srgb, var(--acc-500) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc-500) 14%, transparent);
+}
+.maker {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--d-fill-2);
+  color: var(--cm-ink-faint);
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chev {
+  transition: transform 0.25s var(--cm-ease);
+}
+.chevOpen {
+  transform: rotate(180deg);
+}
+
+/* a maker's mark */
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--brand) 12%, var(--d-solid));
+  color: var(--brand);
+}
+:root[data-theme='dark'] .mark {
+  background: color-mix(in srgb, var(--brand) 22%, var(--d-solid));
+  color: color-mix(in srgb, var(--brand) 60%, #ffffff);
+}
+.markMono,
+:root[data-theme='dark'] .markMono {
+  border-color: var(--cm-line);
+  background: var(--d-fill-2);
+  color: var(--cm-ink);
+}
+.markInitials,
+:root[data-theme='dark'] .markInitials {
+  border-color: transparent;
+  background: var(--brand);
+  color: #fff;
+}
+.markInitials b {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.markSpace {
+  flex: none;
+  width: 30px;
+}
+
+/* the list of choices */
+.list {
+  position: fixed;
+  z-index: 1300;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--cm-line-strong);
+  border-radius: 14px;
+  background: var(--d-popover-bg);
+  box-shadow: var(--d-popover-shadow), 0 24px 48px -24px rgba(0, 0, 0, 0.45);
+  color: var(--cm-ink);
+  font-family: var(--cm-font-body);
+  list-style: none;
+  outline: none;
+  scrollbar-width: thin;
+  animation: listIn 0.16s var(--cm-ease) both;
+  transform-origin: top center;
+}
+.listUp {
+  transform-origin: bottom center;
+}
+@keyframes listIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.active {
+  background: var(--d-fill-2);
+}
+.selected {
+  background: color-mix(in srgb, var(--acc-500) 12%, transparent);
+}
+.selected.active {
+  background: color-mix(in srgb, var(--acc-500) 18%, transparent);
+}
+.text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.name {
+  overflow: hidden;
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selected .name {
+  font-weight: 600;
+}
+.sub {
+  color: var(--cm-ink-faint);
+  font-size: 0.72rem;
+}
+.check {
+  flex: none;
+  color: var(--acc-500);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list {
+    animation: none;
+  }
+  .chev {
+    transition: none;
+  }
+}

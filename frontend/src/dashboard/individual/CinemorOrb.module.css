@@ -51,7 +51,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 calc(var(--s) * 0.08) calc(var(--s) * 0.22) rgba(122, 60, 255, 0.55));
+  filter: drop-shadow(0 calc(var(--s) * 0.08) calc(var(--s) * 0.22) rgb(var(--acc-rgb) / 0.55));
   user-select: none;
 }
 /* a band of light that sweeps across the logo (only where the logo is) */

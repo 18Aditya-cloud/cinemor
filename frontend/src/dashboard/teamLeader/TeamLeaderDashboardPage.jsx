@@ -4,9 +4,10 @@ import { Link } from '../../router/router.jsx';
 import cx from '../../utils/cx.js';
 import { getProjectCoverImage, getTeamLeaderDashboard } from '../api/organizationApi.js';
 import useResource from '../hooks/useResource.js';
-import { Avatar, AvatarStack, CoverArt } from '../ui/Production.jsx';
+import { Avatar, AvatarStack } from '../ui/Production.jsx';
 import { IconCheck, IconChevronRight, IconClose, IconPlay, IconProjects, IconUsers } from '../ui/DashIcons.jsx';
 import EmptyState from '../ui/EmptyState.jsx';
+import ProjectFolder from '../ui/ProjectFolder.jsx';
 import Notice from '../ui/Notice.jsx';
 import OrgBadge from '../ui/OrgBadge.jsx';
 import RefreshButton from '../ui/RefreshButton.jsx';
@@ -170,44 +171,30 @@ function ProjectCard({ project: p, leader }) {
   const count = people.length + 1;
   const dates = [full(p.startDate), full(p.deadline)].filter(Boolean);
   return (
-    <Link to={`/team-leader/projects/${p.id}`} className={cx(s.card, TONE[p.lifecycle] || s.toneWaiting)} aria-label={`${p.title}, ${state.label}, ${time.text}`}>
-      <span className={s.glow} aria-hidden="true" />
-      <div className={s.inner}>
-        <div className={s.cover}>
-          {cover ? (
-            <div className={s.sketch}>
-              <img src={cover} alt="" />
-              <span className={s.shade} aria-hidden="true" />
-            </div>
-          ) : (
-            <CoverArt seed={p.id} className={s.art} />
-          )}
-          <span className={s.pill}>{state.label}</span>
-          <p className={s.title}>{p.title}</p>
+    <ProjectFolder to={`/team-leader/projects/${p.id}`} tone="var(--b)" label={state.label} cover={cover} className={TONE[p.lifecycle] || s.toneWaiting} aria-label={`${p.title}, ${state.label}, ${time.text}`}>
+      <div className={s.folderBody}>
+        <p className={s.folderTitle}>{p.title}</p>
+        <p className={s.client}>{p.clientName || 'No client'}</p>
+        <div className={s.timeRow}>
+          <span className={s.dates}>{dates.length === 2 ? `${dates[0]} → ${dates[1]}` : dates[0] || 'No dates set'}</span>
+          <b className={cx(s.when, time.late && s.late)}>{time.text}</b>
         </div>
-        <div className={s.body}>
-          <p className={s.client}>{p.clientName || 'No client'}</p>
-          <div className={s.timeRow}>
-            <span className={s.dates}>{dates.length === 2 ? `${dates[0]} → ${dates[1]}` : dates[0] || 'No dates set'}</span>
-            <b className={cx(s.when, time.late && s.late)}>{time.text}</b>
-          </div>
-          <span className={s.bar} aria-hidden="true">
-            <i style={{ width: `${Math.max(time.value, 3)}%` }} />
+        <span className={s.bar} aria-hidden="true">
+          <i style={{ width: `${Math.max(time.value, 3)}%` }} />
+        </span>
+        <div className={s.foot}>
+          <AvatarStack>
+            <Avatar name={`${leader.name} (Team Leader)`} seed={leader.email} size={28} className={s.leadAvatar} />
+            {people.slice(0, 4).map((mail) => (
+              <Avatar key={mail} name={mail.split('@')[0]} seed={mail} size={28} />
+            ))}
+          </AvatarStack>
+          <span className={s.muted}>
+            {count} {count === 1 ? 'person' : 'people'}
           </span>
-          <div className={s.foot}>
-            <AvatarStack>
-              <Avatar name={`${leader.name} (Team Leader)`} seed={leader.email} size={28} className={s.leadAvatar} />
-              {people.slice(0, 4).map((mail) => (
-                <Avatar key={mail} name={mail.split('@')[0]} seed={mail} size={28} />
-              ))}
-            </AvatarStack>
-            <span className={s.muted}>
-              {count} {count === 1 ? 'person' : 'people'}
-            </span>
-          </div>
         </div>
       </div>
-    </Link>
+    </ProjectFolder>
   );
 }
 

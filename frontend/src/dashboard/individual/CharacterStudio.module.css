@@ -22,7 +22,7 @@
   justify-self: start;
   color: var(--cm-ink-dim);
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .back:hover {
@@ -41,7 +41,7 @@
 }
 .pageTitle {
   font-family: var(--cm-font-display);
-  font-size: clamp(2.2rem, 4vw, 2.9rem);
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
   font-weight: var(--cm-display-weight, 400);
   line-height: 1;
 }
@@ -62,14 +62,14 @@
   background: var(--d-fill-3);
   color: var(--cm-ink-dim);
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
   vertical-align: 1px;
 }
 .sectionLabel {
   margin: 0;
   color: var(--cm-ink-dim);
   font-size: 0.86rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .linkButton {
   padding: 0;
@@ -77,7 +77,7 @@
   background: none;
   color: var(--d-link);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .linkButton:hover {
@@ -111,7 +111,7 @@
 .loading {
   min-height: 260px;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
 }
 .fileInput {
@@ -133,7 +133,7 @@
   gap: 10px;
   padding: 44px 22px;
   border: 1px dashed var(--cm-line-strong);
-  border-radius: 22px;
+  border-radius: 16px;
   text-align: center;
 }
 .emptyIcon {
@@ -148,7 +148,7 @@
 .emptyTitle {
   margin: 4px 0 0;
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .emptyText {
   max-width: 46ch;
@@ -221,7 +221,7 @@
   overflow: hidden;
   color: var(--cm-ink);
   font-size: 0.92rem;
-  font-weight: 800;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -260,7 +260,7 @@
 .sectionTitle {
   margin: 0;
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .sectionSub {
   margin: 0;
@@ -284,7 +284,7 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--cm-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--d-card-bg);
   color: inherit;
   font: inherit;
@@ -332,7 +332,7 @@
 }
 .castName {
   font-size: 1.02rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .castText {
   display: -webkit-box;
@@ -351,7 +351,7 @@
   margin-top: 4px;
   color: var(--cm-ink-dim);
   font-size: 0.76rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .stateDot {
   width: 7px;
@@ -375,7 +375,7 @@
   padding: 2px 9px;
   border-radius: 999px;
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .toneHero {
   background: var(--d-accent-fill-3);
@@ -432,11 +432,11 @@
   overflow: hidden;
   border: 0;
   border-radius: 50%;
-  background: linear-gradient(140deg, #8b5cf6, #4f46e5);
+  background: linear-gradient(140deg, var(--acc-500), var(--acc-end));
   color: #fff;
   font: inherit;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   opacity: 0.72;
   transition: opacity 0.15s ease, transform 0.15s ease;
@@ -465,7 +465,7 @@
   margin: 0;
   color: var(--cm-ink-dim);
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .workbench {
   display: grid;
@@ -494,7 +494,7 @@
   min-width: 0;
   padding: 18px;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
@@ -507,7 +507,7 @@
 .cardTitle {
   margin: 0;
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .cardSub {
   margin: 4px 0 0;
@@ -527,7 +527,7 @@
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 .pillReady {
@@ -552,7 +552,7 @@
   border-radius: 14px;
   background: linear-gradient(135deg, #3f7bff, #7c4dff 55%, #b84dff);
   color: #fff;
-  font-weight: 800;
+  font-weight: 700;
 }
 .whoText {
   display: grid;
@@ -579,7 +579,7 @@
 .label {
   color: var(--cm-ink-dim);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .input {
   width: 100%;
@@ -637,7 +637,7 @@
   width: 100%;
   padding: 6px 0 6px;
   font-size: 0.84rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .groupHead + * {
   clear: both;
@@ -685,7 +685,7 @@
 .idKey {
   color: var(--cm-ink-faint);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .idValue {
@@ -713,7 +713,7 @@
   color: var(--cm-ink);
   font: inherit;
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
   text-align: right;
 }
 .idInput:hover {
@@ -788,7 +788,7 @@
   color: var(--cm-ink-dim);
   font: inherit;
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .tab:focus-visible {
@@ -874,7 +874,7 @@
   background: rgba(10, 8, 20, 0.6);
   color: #fff;
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
@@ -998,7 +998,7 @@
     rgba(180, 184, 196, 0.25) 0.74turn,
     rgba(214, 218, 228, 0.85) 0.87turn,
     #ffffff 0.94turn,
-    rgba(196, 181, 253, 0.85) 0.975turn,
+    rgb(var(--acc-hi-rgb) / 0.85) 0.975turn,
     transparent 1turn
   );
   pointer-events: none;
@@ -1110,7 +1110,7 @@
   padding-left: 12px;
   border-left: 1px solid var(--cm-line-strong);
   color: var(--cm-violet-hi);
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .progressDone .progressLabel {

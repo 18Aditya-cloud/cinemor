@@ -12,6 +12,7 @@ import { useWorkspace } from '../WorkspaceContext.jsx';
 import { listClients, listProjects } from './individualApi.js';
 import { IconArrowRight } from './parts.jsx';
 import { loadProduction, MODULES } from './production.js';
+import ProjectFolder from '../ui/ProjectFolder.jsx';
 import o from './Overview.module.css';
 
 /* ------------------------------------------------------------------ dates ("YYYY-MM-DD", read as that calendar day) */
@@ -300,7 +301,7 @@ function Continue({ project: p, prod, onOpen }) {
   );
 }
 
-/** A recent project as a card: cover, state, a dot per stage, and who it is for and when. */
+/** A recent project as a folder: its state on the tab, its newest sketch on the front page, a dot per stage, and who it is for and when. */
 function ProjectCard({ project: p, prod }) {
   const st = stateOf(p);
   const left = daysLeft(p.deadline);
@@ -317,12 +318,10 @@ function ProjectCard({ project: p, prod }) {
               : `Due ${short(p.deadline)}`
             : `Updated ${timeAgo(p.updatedAt)}`;
   return (
-    <Link to={`/dashboard/projects/${p.id}`} className={o.pc}>
-      <Cover id={p.id} src={prod?.cover} className={o.pcCover} />
+    <ProjectFolder to={`/dashboard/projects/${p.id}`} tone={st.tone} label={st.label} cover={prod?.cover}>
       <div className={o.pcBody}>
         <div className={o.pcHead}>
           <span className={o.pcTitle}>{p.title}</span>
-          <Pill state={st} />
         </div>
         <span className={o.dots} aria-label={prod ? `${prod.done} of 6 stages done` : undefined}>
           {MODULES.map((m) => (
@@ -334,7 +333,7 @@ function ProjectCard({ project: p, prod }) {
           <span className={cx(left !== null && left < 0 && !['completed', 'aborted'].includes(p.status) && o.late)}>{when}</span>
         </span>
       </div>
-    </Link>
+    </ProjectFolder>
   );
 }
 

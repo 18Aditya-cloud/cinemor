@@ -17,7 +17,7 @@
   background: var(--d-toast-bg);
   color: var(--d-toast-fg);
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: var(--d-popover-shadow);
   animation: toastIn 0.45s var(--cm-ease) both;
 }

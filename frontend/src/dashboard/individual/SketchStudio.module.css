@@ -21,7 +21,7 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--cm-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--d-card-bg);
   color: inherit;
   font: inherit;
@@ -72,7 +72,7 @@
   background: rgba(10, 8, 20, 0.62);
   color: #fff;
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
@@ -84,7 +84,7 @@
 }
 .sceneName {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
 }
 .sceneText {
@@ -110,12 +110,12 @@
   gap: 5px;
   color: var(--cm-ink-dim);
   font-size: 0.76rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .sketchCount {
   color: var(--cm-ink-faint);
   font-size: 0.74rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .sketchCountOn {
   padding: 1px 8px;
@@ -146,7 +146,7 @@
   color: var(--cm-ink-dim);
   font: inherit;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   transition: border-color 0.15s ease, transform 0.15s ease;
 }
@@ -213,7 +213,7 @@
   margin: 0;
   color: var(--cm-violet-hi);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .sceneTitle {
   margin: -4px 0 0;
@@ -245,7 +245,7 @@
   border-radius: 999px;
   background: var(--d-fill-1);
   font-size: 0.76rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .block {
   display: grid;
@@ -257,7 +257,7 @@
   margin: 0;
   color: var(--cm-ink-faint);
   font-size: 0.76rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .blockText {
   margin: 0;
@@ -277,7 +277,7 @@
   align-items: center;
   gap: 7px;
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .personAvatar {
   display: grid;
@@ -287,10 +287,10 @@
   height: 28px;
   overflow: hidden;
   border-radius: 50%;
-  background: linear-gradient(140deg, #8b5cf6, #4f46e5);
+  background: linear-gradient(140deg, var(--acc-500), var(--acc-end));
   color: #fff;
   font-size: 0.64rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .personAvatar img {
   width: 100%;
@@ -311,7 +311,7 @@
   object-fit: cover;
 }
 .placeholderMark {
-  border-radius: 18px;
+  border-radius: 14px;
   color: var(--cm-ink-faint);
 }
 
@@ -391,7 +391,7 @@
   gap: 6px;
   white-space: nowrap;
   font-size: 0.86rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .mainBadge {
   padding: 1px 7px;
@@ -399,7 +399,7 @@
   background: var(--d-success-bg);
   color: var(--d-success-fg);
   font-size: 0.66rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .historyMeta {
   overflow: hidden;
@@ -487,7 +487,7 @@
 }
 .extraLabel {
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .extraOptional {
   margin-left: 4px;

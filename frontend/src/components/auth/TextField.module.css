@@ -5,8 +5,8 @@
 
 .label {
   color: var(--cm-ink-dim);
-  font-size: 0.84rem;
-  font-weight: 600;
+  font-size: 0.8rem;
+  font-weight: 500;
 }
 
 .control {
@@ -15,10 +15,10 @@
 
 .input {
   width: 100%;
-  height: 50px;
-  padding: 0 16px;
+  height: 46px;
+  padding: 0 14px;
   border: 1px solid var(--cm-line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--d-field-bg);
   color: var(--cm-ink);
   outline: none;
@@ -34,9 +34,9 @@
   border-color: var(--cm-line-strong);
 }
 .input:focus {
-  border-color: var(--cm-violet-hi);
+  border-color: #a78bfa;
   background: var(--d-field-bg-focus);
-  box-shadow: 0 0 0 4px rgba(122, 60, 255, 0.25);
+  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.2);
 }
 .input:disabled {
   opacity: 0.6;

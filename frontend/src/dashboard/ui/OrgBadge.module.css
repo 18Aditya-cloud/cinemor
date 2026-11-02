@@ -17,7 +17,7 @@
   background: var(--d-accent-fill, var(--d-fill-1));
   color: var(--cm-ink);
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .chip svg {
   flex: none;

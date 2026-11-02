@@ -19,7 +19,7 @@
   width: min(560px, 100%);
   margin: auto;
   border: 1px solid var(--cm-line-strong);
-  border-radius: 26px;
+  border-radius: 16px;
   background: var(--d-modal-bg);
   box-shadow: var(--d-modal-shadow);
   outline: none;
@@ -61,7 +61,7 @@
 }
 .title {
   font-size: 1.3rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
 }
 .subtitle {

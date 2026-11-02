@@ -29,6 +29,8 @@ import {
   showStoryVersion,
   stopItem,
 } from './quickCreateApi.js';
+import { brandOf } from './modelBrands.js';
+import Picker, { BrandMark } from './Picker.jsx';
 import q from './QuickCreate.module.css';
 
 /* ------------------------------------------------------------------ icons only these pages use */
@@ -242,13 +244,15 @@ function Hub() {
   );
 }
 
-/* ================================================================== the workspace: controls left, results right */
+/* ================================================================== the workspace: a header across the top, then controls left and results right */
 function Workspace({ tool, onSubmit, controls, canvas }) {
   return (
     <div className={cx(q.ws, tool.tone)}>
-      <form className={q.panel} onSubmit={onSubmit} noValidate aria-label={`${tool.hero} settings`}>
-        <ToolTabs current={tool} />
+      <header className={q.wsHead}>
         <Hero tool={tool} />
+        <ToolTabs current={tool} />
+      </header>
+      <form className={q.panel} onSubmit={onSubmit} noValidate aria-label={`${tool.hero} settings`}>
         {controls}
       </form>
       {canvas}
@@ -256,26 +260,35 @@ function Workspace({ tool, onSubmit, controls, canvas }) {
   );
 }
 
+/** The seven tools, each with its icon, to move between them. */
 function ToolTabs({ current }) {
   return (
     <nav className={q.seg} aria-label="Quick Create tools">
-      {TOOLS.map((t) => (
-        <Link key={t.slug} to={toolPath(t)} className={cx(q.segItem, t.slug === current.slug && q.segOn)} aria-current={t.slug === current.slug ? 'page' : undefined}>
-          {t.label}
-        </Link>
-      ))}
+      {TOOLS.map((t) => {
+        const on = t.slug === current.slug;
+        return (
+          <Link key={t.slug} to={toolPath(t)} className={cx(q.segItem, t.tone, on && q.segOn)} aria-current={on ? 'page' : undefined} title={nameOf(t)}>
+            <t.icon width={15} height={15} aria-hidden="true" />
+            <span>{t.label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }
 
+/** The tool's name and what it makes, with the way to the Library. */
 function Hero({ tool }) {
   const Icon = tool.icon;
   return (
     <div className={q.hero}>
       <span className={q.heroIcon} aria-hidden="true">
-        <Icon width={24} height={24} />
+        <Icon width={22} height={22} />
       </span>
-      <h1 className={q.heroTitle}>{tool.hero}</h1>
+      <div className={q.heroText}>
+        <h1 className={q.heroTitle}>{tool.hero}</h1>
+        <p className={q.heroSub}>{tool.text}</p>
+      </div>
       <Link to="/dashboard/library" className={q.heroLink}>
         Library <IconChevronRight width={14} height={14} />
       </Link>
@@ -283,31 +296,9 @@ function Hero({ tool }) {
   );
 }
 
-/** A setting as one row (icon, name, value); the choice opens the browser's own list. */
-function RowSelect({ icon: Icon, label, value, options, onChange, disabled, wide }) {
-  const id = useId();
-  const current = options.find((o) => String(o.value) === String(value));
-  return (
-    <div className={cx(q.rowc, wide && q.rowWide)}>
-      <span className={q.rowIcon} aria-hidden="true">
-        <Icon width={18} height={18} />
-      </span>
-      <span className={q.rowText}>
-        <label htmlFor={id} className={q.rowLabel}>
-          {label}
-        </label>
-        <b className={q.rowValue}>{current ? current.label : '—'}</b>
-      </span>
-      <IconChevronDown width={16} height={16} className={q.rowChev} aria-hidden="true" />
-      <select id={id} className={q.rowNative} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled}>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
+/** A setting as one row (icon, name, value); the choice opens the app's own list (Picker.jsx), with model logos. */
+function RowSelect(props) {
+  return <Picker {...props} />;
 }
 
 function PromptBox({ id, label, value, onChange, max, placeholder, rows = 5, disabled, top, foot }) {
@@ -1319,9 +1310,7 @@ function ShortVideoTool({ tool, options, itemId }) {
   const controls = (
     <>
       <div className={q.fixedModel}>
-        <span className={q.rowIcon} aria-hidden="true">
-          <IconSparkles width={18} height={18} />
-        </span>
+        <BrandMark brand={brandOf(conf.model || 'alibaba/wan-3.0')} size={34} />
         <span className={q.rowText}>
           <span className={q.rowLabel}>Video model</span>
           <b className={q.rowValue}>{conf.model_name || 'Wan 3.0'}</b>

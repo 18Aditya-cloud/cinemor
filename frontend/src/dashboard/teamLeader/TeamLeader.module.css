@@ -2,14 +2,14 @@
 .eyebrow {
   color: var(--d-eyebrow, var(--cm-violet-hi));
   font-size: 0.68rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 .welcome {
   margin-top: 6px;
-  font-size: clamp(1.7rem, 3.4vw, 2.3rem);
-  font-weight: 800;
+  font-size: clamp(1.3rem, 1.9vw, 1.5rem);
+  font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
@@ -60,7 +60,7 @@
   height: 100%;
   padding: 20px;
   border: 1px solid var(--cm-line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--d-fill-1);
   color: inherit;
   text-decoration: none;
@@ -84,7 +84,7 @@
 }
 .cardTitle {
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .cardDesc {
   flex: 1;
@@ -103,13 +103,13 @@
 .label {
   color: var(--cm-ink-faint);
   font-size: 0.64rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .value {
   margin-top: 4px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ---------- project rows (My Projects) */
@@ -125,7 +125,7 @@
   gap: 16px;
   padding: 16px 18px;
   border: 1px solid var(--cm-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
   color: inherit;
@@ -137,7 +137,7 @@
   background: var(--d-row-hover);
 }
 .rowTitle {
-  font-weight: 800;
+  font-weight: 700;
 }
 .rowDesc {
   margin-top: 2px;
@@ -167,7 +167,7 @@
   border-radius: 12px;
   background: var(--d-btn2-bg, var(--d-fill-1));
   color: inherit;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.88rem;
   text-decoration: none;
 }
@@ -183,7 +183,7 @@
 .infoCard {
   padding: 16px 18px;
   border: 1px solid var(--cm-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
@@ -208,11 +208,11 @@
   margin: 8px 28px 18px;
   padding: 20px;
   border: 1px solid var(--cm-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--d-fill-1);
 }
 .addTitle {
-  font-weight: 800;
+  font-weight: 700;
 }
 .addSub {
   margin: 2px 0 14px;
@@ -236,7 +236,7 @@
   color: var(--cm-ink-dim);
   font: inherit;
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .segment button[aria-pressed='true'] {
@@ -278,11 +278,11 @@
   background: var(--d-accent-fill);
   color: var(--cm-violet-hi);
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .email {
   overflow: hidden;
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
 }
 .tags {
@@ -297,7 +297,7 @@
   background: var(--d-fill-2);
   color: var(--cm-ink-dim);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .load {
   text-align: right;
@@ -368,7 +368,7 @@
   margin-bottom: 8px;
   padding: 0;
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .roleList {
   display: flex;
@@ -420,7 +420,7 @@
 }
 .roleCheck[data-on='true'] .roleBox {
   border-color: transparent;
-  background: linear-gradient(135deg, #4d8bff, #8b5cf6);
+  background: linear-gradient(135deg, #4d8bff, var(--acc-500));
 }
 .roleChecks:disabled .roleCheck {
   cursor: default;

@@ -11,7 +11,7 @@
 .framed {
   min-height: 300px;
   border: 1px solid var(--cm-line);
-  border-radius: 26px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow);
 }
@@ -23,7 +23,7 @@
   height: 62px;
   margin-bottom: 18px;
   border: 1px solid var(--cm-line-strong);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--d-accent-fill);
   color: var(--cm-violet-hi);
   box-shadow: var(--d-tile-shadow);
@@ -31,7 +31,7 @@
 
 .title {
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .text {

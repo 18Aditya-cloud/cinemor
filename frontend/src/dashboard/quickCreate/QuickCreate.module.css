@@ -4,36 +4,43 @@
  * --qc-prompt is the prompt box: a shade lighter than the panel in the dark theme, so the writing area stands out.
  */
 .toneCharacter {
+  --m: #db2777;
   --a: #db2777;
   --b: #f472b6;
 }
 .toneLocation {
+  --m: #059669;
   --a: #059669;
   --b: #34d399;
 }
 .toneImage {
+  --m: #6d4dff;
   --a: #6d4dff;
   --b: #4d8bff;
 }
 .toneStory {
+  --m: #d97706;
   --a: #d97706;
   --b: #f59e0b;
 }
 .toneAvatar {
+  --m: #2563eb;
   --a: #2563eb;
   --b: #38bdf8;
 }
 .toneAudio {
+  --m: #9333ea;
   --a: #9333ea;
   --b: #c084fc;
 }
 .toneShort {
+  --m: #e11d48;
   --a: #e11d48;
   --b: #fb7185;
 }
 :where(.page, .ws) {
-  --a: #7a3cff;
-  --b: #a78bfa;
+  --a: var(--acc-600);
+  --b: var(--acc-400);
 }
 .page,
 .ws,
@@ -50,7 +57,7 @@
 :global(:root[data-theme='dark']) .libCard {
   --t: var(--b);
   --qc-row: rgba(255, 255, 255, 0.035);
-  --qc-prompt: #231c3e;
+  --qc-prompt: rgba(255, 255, 255, 0.045);
 }
 
 .page {
@@ -87,7 +94,7 @@
 .title {
   margin-top: 4px;
   font-family: var(--cm-font-display);
-  font-size: clamp(2rem, 4vw, 2.9rem);
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
   font-weight: var(--cm-display-weight, 600);
   letter-spacing: -0.02em;
   line-height: 1.08;
@@ -117,7 +124,7 @@
   min-height: 190px;
   padding: 22px;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
   color: inherit;
@@ -179,7 +186,7 @@
   min-width: 0;
   padding: 22px;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
@@ -224,7 +231,7 @@
   overflow-y: auto;
   padding: 12px;
   border: 1px solid var(--cm-line);
-  border-radius: 24px;
+  border-radius: 16px;
   background: var(--qc-panel);
   box-shadow: var(--d-card-shadow-sm);
   scrollbar-width: thin;
@@ -262,7 +269,7 @@
   background: var(--d-card-bg);
   box-shadow: 0 2px 8px rgba(40, 25, 110, 0.14);
   color: var(--cm-ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 :global(:root[data-theme='dark']) .segOn {
   background: rgba(255, 255, 255, 0.1);
@@ -276,7 +283,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 18px;
+  border-radius: 14px;
   background: linear-gradient(115deg, var(--a), color-mix(in srgb, var(--b) 75%, #1a1036));
   color: #fff;
 }
@@ -301,7 +308,7 @@
   flex: 1;
   font-family: var(--cm-font-display);
   font-size: 1.2rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .heroLink {
   position: relative;
@@ -412,7 +419,7 @@
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--cm-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--qc-prompt);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -641,7 +648,7 @@
   background: linear-gradient(transparent, var(--qc-panel) 30%);
 }
 :global(:root[data-theme='dark']) .genBar {
-  background: linear-gradient(transparent, #0e0a1b 30%);
+  background: linear-gradient(transparent, var(--d-solid) 30%);
 }
 .stepper {
   display: flex;
@@ -651,7 +658,7 @@
   border: 1px solid var(--cm-line);
   border-radius: 16px;
   background: var(--qc-row);
-  font-weight: 700;
+  font-weight: 600;
 }
 .stepper button {
   width: 30px;
@@ -686,7 +693,7 @@
   color: #fff;
   font: inherit;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: transform 0.15s ease, filter 0.15s ease;
 }
@@ -830,7 +837,7 @@ textarea.input {
   min-height: calc(100vh - 32px);
   padding: 12px;
   border: 1px solid var(--cm-line);
-  border-radius: 24px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
@@ -923,7 +930,7 @@ textarea.input {
   width: 82px;
   height: 82px;
   margin-bottom: 10px;
-  border-radius: 24px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--a) 14%, transparent);
   color: var(--t);
 }
@@ -1095,7 +1102,7 @@ video.media {
   min-height: 420px;
   padding: 28px 34px;
   border: 1px solid var(--cm-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--qc-row);
 }
 .docWait {
@@ -1260,8 +1267,8 @@ video.media {
   gap: 8px;
   padding: 11px 16px;
   border-radius: 13px;
-  background: linear-gradient(135deg, #4d8bff, #7a3cff);
-  box-shadow: 0 12px 24px -12px #7a3cff;
+  background: linear-gradient(135deg, #4d8bff, var(--acc-600));
+  box-shadow: 0 12px 24px -12px var(--acc-600);
   color: #fff;
   font-weight: 600;
   text-decoration: none;
@@ -1761,7 +1768,7 @@ video.viewerMedia {
 .lookOn {
   border-color: var(--a);
   background: color-mix(in srgb, var(--a) 13%, transparent);
-  font-weight: 700;
+  font-weight: 600;
 }
 .lookSwatch {
   flex: none;
@@ -1818,7 +1825,7 @@ video.viewerMedia {
   background: none;
   color: var(--t);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -1836,7 +1843,7 @@ video.viewerMedia {
   gap: 14px;
   padding: 14px;
   border: 1px solid var(--cm-line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--d-fill-1);
 }
 .shortMain {
@@ -1912,7 +1919,7 @@ video.viewerMedia {
   border: 1px solid var(--cm-line-strong);
   border-radius: 50%;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .steps .stepDone {
   color: var(--cm-ink-dim);
@@ -2084,4 +2091,462 @@ video.viewerMedia {
   .spin {
     animation-duration: 0.01ms;
   }
+}
+
+/* ==================================================================== the calm, professional look
+ * One accent (the dashboard's colour) for every control: buttons, selected choices, focus rings and switches.
+ * Each tool keeps its own colour (--m) only as a small mark: its icon tile on the Quick Create page and in the
+ * tool's header. No gradients or glows behind the cards, no coloured buttons. Only how it looks changes here.
+ */
+.ws.ws {
+  --a: var(--acc-600);
+  --b: var(--acc-400);
+}
+:global(:root[data-theme='dark']) .ws.ws {
+  --a: var(--acc-500);
+  --b: var(--acc-400);
+}
+
+/* ---- the Quick Create page: the seven tools */
+.toolGrid {
+  gap: 14px;
+}
+.toolGlow {
+  display: none;
+}
+.toolCard {
+  min-height: 170px;
+  padding: 20px;
+  border-radius: 16px;
+  transition: transform 0.25s var(--cm-ease), border-color 0.2s ease, box-shadow 0.25s ease, background 0.2s ease;
+}
+.toolCard:hover,
+.toolCard:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--m, var(--a)) 40%, var(--cm-line));
+  box-shadow: 0 22px 44px -30px color-mix(in srgb, var(--m, var(--a)) 70%, transparent);
+}
+.toolCard:focus-visible {
+  outline: 2px solid var(--acc-500);
+  outline-offset: 2px;
+}
+.toolIcon {
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--m, var(--a)) 22%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--m, var(--a)) 12%, transparent);
+  box-shadow: none;
+  color: var(--m, var(--a));
+  transition: background 0.25s ease, color 0.25s ease, transform 0.3s var(--cm-ease);
+}
+:global(:root[data-theme='dark']) .toolIcon {
+  background: color-mix(in srgb, var(--m, var(--a)) 20%, transparent);
+  color: color-mix(in srgb, var(--m, var(--a)) 55%, #ffffff);
+}
+.toolCard:hover .toolIcon,
+.toolCard:focus-visible .toolIcon {
+  background: var(--m, var(--a));
+  color: #fff;
+  transform: scale(1.05);
+}
+.toolName {
+  margin-top: 16px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.toolText {
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+/* "Start": quiet text with an arrow that moves in when the card is pointed at */
+.toolGo {
+  gap: 6px;
+  margin-top: auto;
+  padding: 16px 0 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--cm-ink-dim);
+  font-size: 0.84rem;
+  font-weight: 500;
+  transition: color 0.2s ease, gap 0.25s var(--cm-ease);
+}
+.toolCard:hover .toolGo,
+.toolCard:focus-visible .toolGo {
+  gap: 10px;
+  color: var(--cm-ink);
+}
+.toolFeatured {
+  padding: 20px 22px;
+  column-gap: 16px;
+}
+.toolFeatured .toolIcon {
+  width: 52px;
+  height: 52px;
+}
+.toolFeatured .toolGo {
+  padding: 9px 16px;
+  border: 1px solid var(--cm-line-strong);
+  border-radius: 10px;
+}
+.toolFeatured:hover .toolGo,
+.toolFeatured:focus-visible .toolGo {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--acc-600), var(--acc-end));
+  color: #fff;
+}
+.card {
+  padding: 20px;
+}
+.cardTitle {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/* ---- a tool's page: the settings panel on the left */
+.ws {
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+}
+.panel {
+  gap: 12px;
+  padding: 14px;
+}
+/* the tools, one after the other; it scrolls sideways if they do not all fit, so no name is cut short */
+.seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--cm-line);
+  border-radius: 11px;
+  background: var(--d-fill-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.seg::-webkit-scrollbar {
+  display: none;
+}
+.segItem {
+  flex: 1 0 auto;
+  padding: 7px 9px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  letter-spacing: 0;
+  overflow: visible;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.segItem:hover {
+  background: var(--d-fill-2);
+}
+.segOn,
+.segOn:hover {
+  background: var(--d-card-bg);
+  box-shadow: 0 1px 2px rgba(20, 12, 50, 0.12), inset 0 0 0 1px var(--cm-line);
+}
+
+/* the tool's header: its icon and name, plain, with the way to the Library */
+.hero {
+  gap: 12px;
+  padding: 6px 2px 4px;
+  border-radius: 0;
+  background: none;
+  color: var(--cm-ink);
+}
+.hero::after {
+  display: none;
+}
+.heroIcon {
+  width: 40px;
+  height: 40px;
+  border: 1px solid color-mix(in srgb, var(--m, var(--a)) 25%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--m, var(--a)) 12%, transparent);
+  color: var(--m, var(--a));
+}
+:global(:root[data-theme='dark']) .heroIcon {
+  background: color-mix(in srgb, var(--m, var(--a)) 20%, transparent);
+  color: color-mix(in srgb, var(--m, var(--a)) 55%, #ffffff);
+}
+.heroTitle {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.heroLink {
+  padding: 6px 10px;
+  border: 1px solid var(--cm-line);
+  border-radius: 9px;
+  color: var(--cm-ink-dim);
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.heroLink:hover {
+  border-color: var(--cm-line-strong);
+  color: var(--cm-ink);
+  text-decoration: none;
+}
+
+/* settings, the prompt and the choices: one radius, quiet icons */
+.rowc,
+.fixedModel,
+.moreBox,
+.stepper {
+  border-radius: 12px;
+}
+.rowc {
+  padding: 8px 10px;
+}
+.rowIcon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--d-fill-2);
+  color: var(--cm-ink-dim);
+}
+.rowc:hover .rowIcon,
+.rowc:focus-within .rowIcon {
+  color: var(--t);
+}
+.rowLabel {
+  font-size: 0.72rem;
+}
+.prompt {
+  border-radius: 12px;
+}
+.promptLabel {
+  font-size: 0.88rem;
+}
+.idea {
+  border-style: solid;
+  border-color: var(--cm-line);
+  border-radius: 10px;
+  background: var(--d-fill-1);
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.idea:hover:not(:disabled) {
+  background: var(--d-fill-2);
+}
+.look,
+.chip {
+  border-radius: 10px;
+}
+.lookSwatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.lookOn,
+.chipOn {
+  box-shadow: inset 0 0 0 1px var(--a);
+}
+.fixedNote {
+  border-radius: 7px;
+}
+
+/* the main button: the dashboard's accent, the same height as the counter beside it */
+.generate,
+.generateSm {
+  padding: 13px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--acc-600), var(--acc-end));
+  box-shadow: 0 12px 24px -14px var(--acc-600), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  font-size: 0.94rem;
+}
+.generateSm {
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+}
+.genBar {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* ---- a tool's page: the results on the right */
+.canvas {
+  padding: 14px;
+}
+.canvasTitle,
+:global(:root[data-theme='light']) .canvasTitle,
+:global(:root[data-theme='dark']) .canvasTitle {
+  padding: 6px 4px;
+  border-radius: 0;
+  background: none;
+  color: var(--cm-ink);
+  font-size: 0.95rem;
+}
+.canvasCount {
+  padding: 1px 8px;
+  background: var(--d-fill-2);
+  color: var(--cm-ink-dim);
+  font-weight: 600;
+}
+.toolbar {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--cm-line);
+}
+.tbBtn,
+.tbSelect {
+  border-radius: 9px;
+  font-weight: 500;
+}
+.emptyIcon {
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--cm-line);
+  border-radius: 16px;
+  background: var(--d-fill-1);
+  color: var(--cm-ink-faint);
+}
+.emptyTitle {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.toolCard.toolFeatured {
+  min-height: 0;
+  row-gap: 4px;
+  align-content: center;
+}
+.toolFeatured .toolText {
+  margin-top: 0;
+}
+.segItem {
+  padding: 7px 6px;
+}
+
+/* ==================================================================== a tool's page: the header across the top
+ * The tool's name and what it makes, the way to the Library, and the seven tools as tabs underneath (each with its
+ * icon in the tool's colour; the open one underlined in the accent). Then the settings (left) and the results (right).
+ */
+.wsHead {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px 0;
+  border: 1px solid var(--cm-line);
+  border-radius: 16px;
+  background: var(--d-card-bg);
+  box-shadow: var(--d-card-shadow-sm);
+}
+.wsHead .hero {
+  gap: 14px;
+  padding: 0;
+}
+.wsHead .heroIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+}
+.heroText {
+  flex: 1;
+  min-width: 0;
+}
+.wsHead .heroTitle {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.heroSub {
+  margin-top: 3px;
+  color: var(--cm-ink-dim);
+  font-size: 0.86rem;
+}
+.wsHead .seg {
+  display: flex;
+  gap: 2px;
+  margin: 0 -20px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 1px solid var(--cm-line);
+  border-radius: 0;
+  background: none;
+}
+.wsHead .segItem {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  padding: 13px 12px 12px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--cm-ink-dim);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+.wsHead .segItem svg {
+  color: var(--m, var(--cm-ink-faint));
+  opacity: 0.85;
+}
+:global(:root[data-theme='dark']) .wsHead .segItem svg {
+  color: color-mix(in srgb, var(--m, #ffffff) 55%, #ffffff);
+}
+.wsHead .segItem::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: -1px;
+  left: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 0.2s ease;
+}
+.wsHead .segItem:hover {
+  background: none;
+  color: var(--cm-ink);
+}
+.wsHead .segItem:hover::after {
+  background: var(--cm-line-strong);
+}
+.wsHead .segOn,
+.wsHead .segOn:hover {
+  background: none;
+  box-shadow: none;
+  color: var(--cm-ink);
+  font-weight: 600;
+}
+.wsHead .segOn::after,
+.wsHead .segOn:hover::after {
+  background: var(--acc-500);
+}
+.wsHead .segItem:focus-visible {
+  outline: 2px solid var(--acc-500);
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+
+/* the settings: one column card, its own scroll, the button always at the bottom */
+.ws {
+  row-gap: 16px;
+}
+.panel {
+  gap: 12px;
+  padding: 16px;
+}
+.canvas {
+  min-height: calc(100vh - 220px);
+}
+
+@media (max-width: 640px) {
+  .wsHead {
+    padding: 14px 14px 0;
+  }
+  .wsHead .seg {
+    margin: 0 -14px;
+    padding: 0 6px;
+  }
+  .heroSub {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .canvas {
+    min-height: 420px;
+  }
+}
+:global(:root[data-theme='dark']) .wsHead .segOn {
+  background: none;
 }

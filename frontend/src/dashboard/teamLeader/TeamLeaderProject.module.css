@@ -8,7 +8,7 @@
   min-width: 0;
   padding: 18px 20px;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
@@ -22,7 +22,7 @@
 }
 .cardTitle {
   font-size: 1.02rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* ------------------------------------------------------------------ head */
@@ -37,7 +37,7 @@
   flex: none;
   width: 74px;
   height: 74px;
-  border-radius: 20px;
+  border-radius: 16px;
   box-shadow: var(--d-card-shadow-sm);
 }
 .headText {
@@ -46,7 +46,7 @@
 }
 .title {
   font-family: var(--cm-font-display);
-  font-size: clamp(2.2rem, 4.4vw, 3.1rem);
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
   font-weight: var(--cm-display-weight, 400);
   line-height: 1;
   overflow-wrap: anywhere;
@@ -86,7 +86,7 @@
   color: var(--cm-ink-dim);
   font: inherit;
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .statusOption:hover:not(:disabled) {
@@ -127,7 +127,7 @@
   color: var(--cm-ink-faint);
   font: inherit;
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .tab:hover {
@@ -187,7 +187,7 @@
   color: var(--cm-ink-dim);
   font: inherit;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .filter span {
@@ -217,7 +217,7 @@
   align-items: center;
   padding: 16px 18px;
   border: 1px solid var(--cm-line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
@@ -298,7 +298,7 @@
 }
 .gapText {
   color: var(--d-danger-fg);
-  font-weight: 800;
+  font-weight: 700;
 }
 .coverReview {
   color: var(--cm-ink-faint);
@@ -312,7 +312,7 @@
   top: 16px;
   padding: 18px;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow);
 }
@@ -432,7 +432,7 @@ button.pickButton:focus-visible {
   padding: 0;
   color: var(--cm-ink-faint);
   font-size: 0.68rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -444,7 +444,7 @@ button.pickButton:focus-visible {
   padding: 8px 10px;
   border-radius: 10px;
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .roleRow[data-on='true'] {
@@ -493,7 +493,7 @@ button.pickButton:focus-visible {
   align-items: center;
   padding: 12px 16px;
   border: 1px solid var(--cm-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
@@ -546,7 +546,7 @@ button.pickButton:focus-visible {
   border-radius: 12px;
   color: var(--cm-ink);
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
 }
 .openLink:hover {

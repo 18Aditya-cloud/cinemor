@@ -26,8 +26,8 @@
 }
 .on {
   border-color: transparent;
-  background: linear-gradient(100deg, #2f6bff, #7a3cff);
-  box-shadow: 0 6px 20px -8px rgba(122, 60, 255, 0.9);
+  background: linear-gradient(100deg, #2f6bff, var(--acc-600));
+  box-shadow: 0 6px 20px -8px rgb(var(--acc-rgb) / 0.9);
 }
 .on .knob {
   background: #fff;

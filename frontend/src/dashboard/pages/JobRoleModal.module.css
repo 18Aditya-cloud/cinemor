@@ -2,7 +2,7 @@
 .card {
   padding: 18px 20px 20px;
   border: 1px solid var(--cm-line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--d-fill-1);
 }
 .cardHead {
@@ -13,7 +13,7 @@
 }
 .cardTitle {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .badge {
   padding: 3px 11px;
@@ -21,7 +21,7 @@
   background: var(--d-info-bg);
   color: var(--d-info-fg);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .cardHint {
@@ -102,7 +102,7 @@
 }
 .chipOn .chipBox {
   border-color: transparent;
-  background: linear-gradient(135deg, #4d8bff, #8b5cf6);
+  background: linear-gradient(135deg, #4d8bff, var(--acc-500));
   color: #fff;
 }
 

@@ -8,14 +8,14 @@
   margin-bottom: 20px;
   padding: 24px 26px;
   border: 1px solid var(--cm-line);
-  border-radius: 24px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow);
   animation: rise 0.55s var(--cm-ease) both;
 }
 .cardTitle {
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .cardSub {
   margin-top: 4px;
@@ -83,7 +83,7 @@
   min-height: 1.2em;
   color: var(--d-success-fg);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .emptyWrap {
   padding: 8px 24px 32px;
@@ -119,7 +119,7 @@
   border-left: 1px solid var(--cm-line);
   color: var(--cm-ink);
   font-size: 0.74rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-align: center;
 }
@@ -132,7 +132,7 @@
   padding: 10px 3px 12px;
   color: var(--cm-ink-dim);
   font-size: 0.66rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   text-align: center;
   vertical-align: top;
@@ -158,7 +158,7 @@
   padding: 0 4px 0 22px;
   color: var(--cm-ink-dim);
   font-size: 0.74rem;
-  font-weight: 700;
+  font-weight: 600;
   text-align: left;
 }
 .idCol {
@@ -173,7 +173,7 @@ thead .numCol,
 thead .idCol {
   color: var(--cm-ink);
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* the Name column stays in place while the rest of the table scrolls sideways */
@@ -187,7 +187,7 @@ thead .idCol {
   background: var(--matrix-bg);
   color: var(--cm-ink);
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
   text-align: left;
 }
 .corner {
@@ -205,7 +205,7 @@ thead .idCol {
 }
 thead .descCol {
   color: var(--cm-ink);
-  font-weight: 800;
+  font-weight: 700;
 }
 .desc {
   display: -webkit-box;
@@ -244,7 +244,7 @@ thead .descCol {
   background-color: var(--d-row-selected);
 }
 .selectedRow .roleCell {
-  box-shadow: inset 3px 0 0 #8b5cf6;
+  box-shadow: inset 3px 0 0 var(--acc-500);
 }
 .roleCell {
   padding: 0 10px 0 8px;
@@ -262,7 +262,7 @@ thead .descCol {
   background: transparent;
   color: var(--cm-ink);
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
   text-align: left;
   cursor: pointer;
 }
@@ -363,7 +363,7 @@ th[data-focus='true'] {
 }
 .detailsName {
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .detailsDesc {
   margin-top: 2px;
@@ -388,14 +388,14 @@ th[data-focus='true'] {
 .infoLabel {
   color: var(--cm-ink-faint);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .infoValue {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .tabs {
@@ -410,7 +410,7 @@ th[data-focus='true'] {
   background: transparent;
   color: var(--cm-ink-dim);
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .tab:hover {
@@ -427,13 +427,13 @@ th[data-focus='true'] {
   left: 8px;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, #4d8bff, #9a5cff);
+  background: linear-gradient(90deg, #4d8bff, var(--acc-500));
 }
 
 .groupTitle {
   margin: 16px 0 6px;
   font-size: 0.86rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .levelList {
   display: grid;
@@ -509,7 +509,7 @@ th[data-focus='true'] {
 }
 .inlineLink {
   color: var(--cm-violet-hi);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .inlineLink:hover {
@@ -531,7 +531,7 @@ th[data-focus='true'] {
 }
 .userEmail {
   overflow: hidden;
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
 }
 .userTags {

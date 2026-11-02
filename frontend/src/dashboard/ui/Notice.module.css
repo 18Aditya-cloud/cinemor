@@ -20,7 +20,7 @@
   border-radius: 10px;
   background: transparent;
   color: var(--d-warn-fg-2);
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   transition: background 0.2s ease;
 }

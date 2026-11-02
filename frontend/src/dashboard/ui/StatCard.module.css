@@ -14,7 +14,7 @@
   gap: 14px;
   padding: 16px 18px;
   border: 1px solid var(--cm-line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
   transition: border-color 0.3s ease, transform 0.35s var(--cm-ease);
@@ -28,9 +28,9 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
   background: var(--d-accent-fill);
   color: var(--cm-violet-hi);
 }
@@ -38,7 +38,7 @@
 .label {
   color: var(--cm-ink-dim);
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 500;
 }
 .shout {
   font-size: 0.7rem;
@@ -48,8 +48,8 @@
 
 .value {
   margin-top: 2px;
-  font-size: 1.7rem;
-  font-weight: 800;
+  font-size: 1.6rem;
+  font-weight: 600;
   line-height: 1.1;
 }
 
@@ -64,4 +64,9 @@
   .compactGrid {
     grid-template-columns: 1fr;
   }
+}
+
+/* the numbers read on their own, without an icon tile beside them (as in the glass design) */
+.tile {
+  display: none;
 }

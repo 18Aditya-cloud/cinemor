@@ -1,7 +1,7 @@
 /* The activity timeline: a day heading, then one row per thing that happened, joined by a thin thread. */
 .feed {
   /* each kind has its own colour (the icon and its tile) */
-  --k-project: #a78bfa;
+  --k-project: var(--acc-400);
   --k-stage: #34d399;
   --k-employee: #6ea0ff;
   --k-invitation: #f472b6;
@@ -28,7 +28,7 @@
   margin: 18px 0 4px;
   color: var(--cm-ink-faint);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 .day:first-child {
@@ -93,7 +93,7 @@
 }
 .actor {
   color: var(--cm-ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 .thing {
   color: var(--cm-ink);
@@ -118,7 +118,7 @@
   border: 1px solid var(--cm-line);
   border-radius: 999px;
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.5;
 }
 .roleAdmin {

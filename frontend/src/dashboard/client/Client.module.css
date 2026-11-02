@@ -2,7 +2,7 @@
 
 .greeting {
   font-family: var(--cm-font-display);
-  font-size: clamp(2.1rem, 4.4vw, 3rem);
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
   font-weight: var(--cm-display-weight, 400);
   line-height: 1.05;
   letter-spacing: -0.01em;
@@ -27,7 +27,7 @@
   margin-bottom: 12px;
   color: var(--cm-ink-dim);
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .back:hover {
@@ -36,7 +36,7 @@
 .card {
   min-width: 0;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow);
 }
@@ -46,7 +46,7 @@
 .h2 {
   margin-bottom: 12px;
   font-size: 1.02rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .small {
   color: var(--cm-ink-faint);
@@ -74,7 +74,7 @@
 .stat p {
   color: var(--cm-ink-faint);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .stat b {
   display: block;
@@ -124,7 +124,7 @@
   height: 58px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.9);
-  color: #5b2fd6;
+  color: var(--acc-700);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 .readyBody {
@@ -171,7 +171,7 @@
 }
 .projectName {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .meta {
   display: flex;
@@ -223,7 +223,7 @@
 }
 .update a {
   color: var(--cm-ink);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .update a:hover {
@@ -252,9 +252,9 @@
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #4d8bff, #8b5cf6);
+  background: linear-gradient(135deg, #4d8bff, var(--acc-500));
   color: #fff;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* ---------------------------------------------------------------- Projects */
@@ -291,7 +291,7 @@
 /* ---------------------------------------------------------------- one project */
 .pageTitle {
   font-family: var(--cm-font-display);
-  font-size: clamp(2rem, 4vw, 2.7rem);
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
   font-weight: var(--cm-display-weight, 400);
   line-height: 1.08;
 }
@@ -309,7 +309,7 @@
   color: var(--cm-ink-dim);
   font: inherit;
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .tab:hover {
@@ -337,7 +337,7 @@
   display: grid;
   place-items: center;
   aspect-ratio: 16 / 9;
-  border-radius: 22px;
+  border-radius: 16px;
   background:
     radial-gradient(80% 90% at 20% 10%, color-mix(in srgb, var(--cm-violet-hi) 40%, transparent), transparent 70%),
     linear-gradient(150deg, #10243d, #3b1d4f 60%, #7a4a1f);
@@ -356,7 +356,7 @@
   background: none;
   color: #fff;
   font: inherit;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .playButton:focus-visible {
@@ -401,7 +401,7 @@
   background: var(--d-fill-1);
   color: var(--cm-ink-faint);
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .stepDone {
   border: 1px solid var(--d-success-bd);
@@ -465,7 +465,7 @@
   color: var(--d-link, var(--cm-violet-hi));
   font: inherit;
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .linkButton:hover {
@@ -542,7 +542,7 @@
   border-radius: 50%;
   background: linear-gradient(150deg, color-mix(in srgb, var(--cm-violet-hi) 28%, var(--d-fill-2)), var(--d-fill-1));
   color: var(--cm-ink-faint);
-  font-weight: 800;
+  font-weight: 700;
 }
 .castArt img {
   width: 100%;

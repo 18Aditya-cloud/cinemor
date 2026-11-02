@@ -1,39 +1,135 @@
 .shell {
+  /* the glass layers: the frosted content area and how strongly it blurs what is behind it */
+  --glass-main: rgba(22, 18, 40, 0.55);
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass-top: rgba(255, 255, 255, 0.08);
+  --blob-1: rgb(var(--acc-hi-rgb) / 0.36);
+  --blob-2: rgb(var(--acc-blob-2) / 0.22);
+  --blob-3: rgb(var(--acc-blob-3) / 0.2);
+
   display: flex;
   min-height: 100vh;
   min-height: 100svh;
+  padding: 14px 14px 14px 0;
+  /* a soft wash of colour behind the glass, fixed so it stays put while the page scrolls */
   background:
-    radial-gradient(1100px 520px at 62% -12%, var(--d-shell-glow-1), transparent 62%),
-    radial-gradient(700px 400px at 100% 100%, var(--d-shell-glow-2), transparent 60%),
+    radial-gradient(620px 620px at 6% -6%, var(--blob-1), transparent 70%),
+    radial-gradient(560px 560px at 96% 22%, var(--blob-2), transparent 70%),
+    radial-gradient(600px 520px at 42% 112%, var(--blob-3), transparent 70%),
     var(--cm-void);
+  background-attachment: fixed;
+}
+:root[data-theme='light'] .shell {
+  --glass-main: rgba(255, 255, 255, 0.5);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-top: rgba(255, 255, 255, 0.9);
+  --blob-1: rgb(var(--acc-hi-rgb) / 0.55);
+  --blob-2: rgb(var(--acc-blob-2) / 0.38);
+  --blob-3: rgb(var(--acc-blob-3) / 0.38);
 }
 
+/* the content area: one frosted glass sheet, joined to the menu panel on its left */
 .column {
   position: relative;
   flex: 1;
   min-width: 0;
+  min-height: calc(100svh - 28px);
+  border: 1px solid var(--glass-edge);
+  border-left: 0;
+  border-radius: 0 20px 20px 0;
+  background: var(--glass-main);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 var(--glass-top),
+    0 30px 80px -40px rgb(var(--acc-deep-rgb) / 0.5);
+}
+/* with the menu panel tucked away, the sheet stands on its own */
+.collapsed .column {
+  border-left: 1px solid var(--glass-edge);
+  border-radius: 20px;
 }
 
-/* a very faint grid behind the pages, fading toward the bottom */
-.column::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-image:
-    linear-gradient(var(--d-grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--d-grid-line) 1px, transparent 1px);
-  background-size: 52px 52px;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 70%);
-  mask-image: linear-gradient(180deg, #000 0%, transparent 70%);
-  pointer-events: none;
+/* the bar across the top: where you are, and whose workspace it is */
+.topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 68px;
+  padding: 12px clamp(16px, 2.6vw, 30px);
+  border-bottom: 1px solid var(--glass-edge);
+}
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--cm-ink-dim);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.crumbSep {
+  color: var(--cm-ink-faint);
+}
+.crumbNow {
+  color: var(--cm-ink);
+  font-weight: 500;
+}
+.crumbLink {
+  color: var(--cm-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+.crumbLink:hover {
+  color: var(--cm-violet-hi);
+}
+.workspace {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  max-width: 50%;
+  padding: 6px 14px 6px 6px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 14px;
+  background: var(--d-fill-1);
+}
+.wsAvatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--acc-400), var(--acc-600));
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.wsName {
+  overflow: hidden;
+  color: var(--cm-ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wsRole {
+  overflow: hidden;
+  color: var(--cm-ink-faint);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .main {
   position: relative;
   z-index: 1;
-  min-height: 100svh;
-  padding: clamp(24px, 3.4vw, 44px) clamp(16px, 2.6vw, 34px) 64px;
+  min-height: calc(100svh - 100px);
+  padding: 26px clamp(16px, 2.6vw, 30px) 96px;
   outline: none;
 }
 
@@ -42,6 +138,18 @@
 }
 /* phones and small tablets: a menu button and the logo above the page (no bar) */
 @media (max-width: 960px) {
+  .shell {
+    padding: 0;
+  }
+  .column,
+  .collapsed .column {
+    min-height: 100svh;
+    border: 0;
+    border-radius: 0;
+  }
+  .topbar {
+    display: none;
+  }
   .phoneTop {
     position: relative;
     z-index: 2;
@@ -74,13 +182,9 @@
   outline-offset: 2px;
 }
 .phoneLogo {
-  filter: drop-shadow(0 4px 12px rgba(122, 60, 255, 0.55));
+  filter: drop-shadow(0 4px 12px rgb(var(--acc-rgb) / 0.55));
 }
-@media (min-width: 961px) {
-  .main {
-    padding-top: 40px;
-  }
-}
+
 
 .scrim {
   position: fixed;

@@ -2,7 +2,7 @@ import cx from '../../utils/cx.js';
 import { PROJECT_STAGES, stageIndex } from '../projectStages.js';
 import Button from '../ui/Button.jsx';
 import { IconBuilding, IconPencil, IconTrash } from '../ui/DashIcons.jsx';
-import Pill from '../ui/Pill.jsx';
+import ProjectFolder from '../ui/ProjectFolder.jsx';
 import { ProjectDates } from '../projectDates.jsx';
 import styles from './ProjectCard.module.css';
 
@@ -17,10 +17,12 @@ const PILL = {
   not_started: ['gray', 'Not started'],
   ongoing: ['amber', 'Ongoing'],
 };
+// the folder's colour for each status
+const FOLDER_TONE = { green: 'var(--d-success-strong)', red: 'var(--d-danger-star)', gray: 'var(--cm-ink-faint)', amber: 'var(--d-warn-fg-2)' };
 const pillFor = (project) => PILL[project.status === 'delivered' ? 'delivered' : project.lifecycle] || PILL.ongoing;
 
 /**
- * One project as a card: status, title, description, client, how far along it is (which of the six stages), and its
+ * One project as a folder (status on its tab): title, description, client, how far along it is (which of the six stages), and its
  * Team Leader. `onAdvance` (demo mode only) moves it along so the progress bar can be seen moving.
  * A project with no `stage` (the backend doesn't track production stages yet) shows its status instead of the bar.
  */
@@ -35,9 +37,9 @@ export default function ProjectCard({ project, onAdvance, advancing, onEdit, onD
   const created = dateOf(project.createdAt);
 
   return (
-    <article className={cx(styles.card, delivered && styles.delivered)} aria-labelledby={titleId}>
+    <ProjectFolder tone={FOLDER_TONE[tone]} label={statusLabel} aria-labelledby={titleId}>
+    <div className={cx(styles.card, delivered && styles.delivered)}>
       <header className={styles.head}>
-        <Pill tone={tone}>{statusLabel}</Pill>
         <span className={styles.id}>#{project.id}</span>
       </header>
 
@@ -106,6 +108,7 @@ export default function ProjectCard({ project, onAdvance, advancing, onEdit, onD
           {at === last ? 'Mark delivered (demo)' : 'Next stage (demo)'}
         </Button>
       )}
-    </article>
+    </div>
+    </ProjectFolder>
   );
 }

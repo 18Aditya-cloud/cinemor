@@ -12,6 +12,7 @@ import RefreshButton from '../ui/RefreshButton.jsx';
 import { itemLabel, listMyProjects, listMySubmissions, listReviews } from './employeeApi.js';
 import { NotificationBell } from './EmployeeParts.jsx';
 import { modulePath, projectPath, stageMeta, STAGES, upNext } from './stages.js';
+import ProjectFolder from '../ui/ProjectFolder.jsx';
 import x from './EmployeeOverview.module.css';
 
 const greeting = () => {
@@ -341,7 +342,7 @@ export default function EmployeeOverviewPage({ email }) {
   );
 }
 
-/** A project: cover with its state, deadline, client and Team Leader, the person's roles, and the six stages. */
+/** A project, as a folder: its state on the tab, deadline, client and Team Leader, the person's roles, and the six stages. */
 function ProjectCard({ project: p }) {
   const st = STATE[p.lifecycle] || STATE.not_started;
   const left = daysLeft(p.deadline);
@@ -363,14 +364,7 @@ function ProjectCard({ project: p }) {
   const roles = [...p.workRoles.map((r) => ({ key: `w${r.jobRoleId}`, text: r.name, mine: true })), ...p.reviewRoles.map((r) => ({ key: `r${r.jobRoleId}`, text: `${r.name} reviewer` }))];
   if (!roles.length && p.isTeamLeader) roles.push({ key: 'tl', text: 'Team Leader' });
   return (
-    <Link to={projectPath(p.id)} className={x.pc} style={{ '--c': st.tone }}>
-      <div className={x.cover} data-art={p.id % 3}>
-        <span className={x.art} aria-hidden="true" />
-        <span className={cx(x.pill, x.coverPill)}>
-          <i aria-hidden="true" />
-          {st.label}
-        </span>
-      </div>
+    <ProjectFolder to={projectPath(p.id)} tone={st.tone} label={st.label}>
       <div className={x.pcBody}>
         <div className={x.pcHead}>
           <b>{p.title}</b>
@@ -409,7 +403,7 @@ function ProjectCard({ project: p }) {
           <span>{approved} of 6 approved</span>
         </div>
       </div>
-    </Link>
+    </ProjectFolder>
   );
 }
 

@@ -6,7 +6,8 @@
   justify-content: center;
   min-height: 100vh;
   min-height: 100svh;
-  padding: 32px 16px;
+  padding: 96px 16px 48px;
+  font-family: 'Inter', var(--cm-font-body);
 }
 
 /* the form area fades in when you switch between Log in and Sign up */
@@ -15,29 +16,29 @@
 }
 
 .head {
-  margin-top: 24px;
+  margin-top: 26px;
   text-align: center;
 }
 
 .title {
-  font-family: var(--cm-font-body);
-  font-weight: 800;
-  font-size: clamp(1.7rem, 5vw, 2.05rem);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: clamp(1.45rem, 4vw, 1.65rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
 .sub {
-  margin-top: 8px;
-  color: var(--cm-ink-dim);
-  font-size: 0.98rem;
+  margin-top: 6px;
+  color: #b4adcf;
+  font-size: 0.9rem;
   text-wrap: balance;
 }
 
 .form {
   display: grid;
-  gap: 16px;
+  gap: 14px;
   margin-top: 22px;
 }
 
@@ -45,16 +46,16 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  color: var(--cm-ink-faint);
-  font-size: 0.82rem;
-  font-weight: 600;
+  color: #8a83a8;
+  font-size: 0.78rem;
+  font-weight: 500;
 }
 .divider::before,
 .divider::after {
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--cm-line);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .formError {
@@ -63,7 +64,7 @@
   gap: 10px;
   padding: 12px 14px;
   border: 1px solid rgba(248, 113, 113, 0.45);
-  border-radius: 14px;
+  border-radius: 12px;
   background: rgba(239, 68, 68, 0.1);
   color: #fecaca;
   font-size: 0.9rem;
@@ -83,7 +84,7 @@
 .notice {
   padding: 12px 14px;
   border: 1px solid rgba(74, 222, 128, 0.4);
-  border-radius: 14px;
+  border-radius: 12px;
   background: rgba(34, 197, 94, 0.1);
   color: #bbf7d0;
   font-size: 0.9rem;
@@ -94,19 +95,38 @@
 /* two classes, so this wins over the button's own width */
 .form .submit {
   width: 100%;
-  margin-top: 2px;
+  margin-top: 4px;
+}
+/* the main button on these pages: one calm purple gradient, the same height as the fields */
+.submit.submit {
+  min-height: 46px;
+  border-radius: 12px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  animation: none;
+  box-shadow:
+    0 14px 34px -14px #7c3aed,
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.submit.submit:hover:not(:disabled) {
+  box-shadow:
+    0 18px 38px -12px #7c3aed,
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+.submit.submit > span:first-child {
+  background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
 }
 
 .switch {
   margin-top: 20px;
-  color: var(--cm-ink-dim);
-  font-size: 0.92rem;
+  color: #b4adcf;
+  font-size: 0.88rem;
   text-align: center;
 }
 .switch a {
   margin-left: 6px;
-  color: var(--cm-violet-hi);
-  font-weight: 700;
+  color: #c4b5fd;
+  font-weight: 600;
   text-decoration: none;
 }
 .switch a:hover {
@@ -130,8 +150,8 @@
   margin-top: 20px;
   padding: 9px 10px 9px 12px;
   border: 1px solid var(--cm-line-strong);
-  border-radius: 16px;
-  background: rgba(122, 60, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(139, 92, 246, 0.1);
 }
 .chipInfo {
   display: flex;
@@ -146,8 +166,8 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 11px;
-  background: var(--cm-grad);
+  border-radius: 10px;
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
   color: #fff;
 }
 .chipChange {
@@ -178,8 +198,10 @@
   width: min(520px, 100%);
   padding: 36px 32px 30px;
   border: 1px solid var(--cm-line-strong);
-  border-radius: 30px;
-  background: linear-gradient(180deg, #171029 0%, #0d0919 100%);
+  border-radius: 22px;
+  background: rgba(20, 15, 40, 0.62);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
   box-shadow: 0 50px 140px -30px rgba(122, 60, 255, 0.5);
   text-align: center;
   animation: swap 0.7s var(--cm-ease) both;
@@ -273,10 +295,10 @@
   width: 64px;
   height: 64px;
   margin: 22px auto 0;
-  border-radius: 20px;
-  background: var(--cm-grad);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
   color: #fff;
-  box-shadow: 0 18px 50px -14px rgba(122, 60, 255, 0.85);
+  box-shadow: 0 16px 40px -14px rgba(124, 58, 237, 0.85);
 }
 .forgotRow {
   display: flex;
@@ -284,9 +306,9 @@
   margin: -6px 0 2px;
 }
 .forgot {
-  color: var(--cm-violet-hi);
-  font-size: 0.86rem;
-  font-weight: 700;
+  color: #c4b5fd;
+  font-size: 0.82rem;
+  font-weight: 500;
   text-decoration: none;
 }
 .forgot:hover {
@@ -374,7 +396,7 @@ button.backLink {
   margin-top: 18px;
   padding: 12px 14px;
   border: 1px dashed var(--cm-line-strong);
-  border-radius: 14px;
+  border-radius: 12px;
   color: var(--cm-ink-dim);
   font-size: 0.84rem;
   line-height: 1.45;

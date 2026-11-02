@@ -38,7 +38,7 @@
 .open {
   border-color: var(--cm-violet-hi);
   background: var(--d-field-bg-focus);
-  box-shadow: 0 0 0 4px rgba(122, 60, 255, 0.25);
+  box-shadow: 0 0 0 4px rgb(var(--acc-rgb) / 0.25);
   outline: none;
 }
 .button:disabled {
@@ -105,7 +105,7 @@
 }
 .chosen {
   color: var(--d-strong);
-  font-weight: 700;
+  font-weight: 600;
 }
 .empty {
   padding: 12px;

@@ -24,7 +24,7 @@
 }
 .greeting {
   font-family: var(--cm-font-display);
-  font-size: clamp(2.1rem, 4.4vw, 3rem);
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
   font-weight: var(--cm-display-weight, 400);
   line-height: 1.02;
   letter-spacing: -0.01em;
@@ -36,7 +36,7 @@
 }
 .lead b {
   color: var(--cm-ink);
-  font-weight: 800;
+  font-weight: 700;
 }
 .headTools {
   display: flex;
@@ -50,7 +50,7 @@
   margin-bottom: 14px;
   color: var(--cm-ink-dim);
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .back:hover {
@@ -68,7 +68,7 @@
   min-width: 0;
   padding: 20px 22px;
   border: 1px solid var(--cm-line);
-  border-radius: 24px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow);
 }
@@ -81,7 +81,7 @@
 }
 .cardTitle {
   font-size: 1.02rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .cardSub {
   color: var(--cm-ink-faint);
@@ -106,7 +106,7 @@
 }
 .sectionTitle {
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* ---------------------------------------------------------------- Up next */
@@ -150,7 +150,7 @@
 }
 .taskTitle {
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .taskSub {
   margin-top: 2px;
@@ -178,7 +178,7 @@
 }
 .reviewName {
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .small {
   color: var(--cm-ink-faint);
@@ -249,7 +249,7 @@
   height: 100%;
   padding: 18px 18px 16px;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
   color: inherit;
@@ -288,7 +288,7 @@
   background: var(--d-accent-fill-2);
   color: var(--d-strong);
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 .roleReview {
@@ -335,7 +335,7 @@
   background: var(--d-fill-1);
   color: var(--cm-ink-faint);
   font-size: 0.6rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
   text-align: center;
   overflow: hidden;
@@ -378,7 +378,7 @@
 }
 .pageTitle {
   font-family: var(--cm-font-display);
-  font-size: clamp(2rem, 4vw, 2.8rem);
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
   font-weight: var(--cm-display-weight, 400);
   line-height: 1.05;
 }
@@ -392,7 +392,7 @@
 }
 .facts b {
   color: var(--cm-ink);
-  font-weight: 800;
+  font-weight: 700;
 }
 .flow {
   display: grid;
@@ -408,7 +408,7 @@
   min-width: 0;
   padding: 18px;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
@@ -434,12 +434,12 @@
 }
 .stageLabel {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .stageStep {
   color: var(--cm-ink-faint);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .stageText {
   color: var(--cm-ink-dim);
@@ -454,7 +454,7 @@
 }
 .people b {
   color: var(--cm-ink-dim);
-  font-weight: 700;
+  font-weight: 600;
 }
 .stageNote {
   display: flex;
@@ -519,7 +519,7 @@
   color: var(--cm-ink-dim);
   font: inherit;
   font-size: 0.84rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .tab:hover {
@@ -555,7 +555,7 @@
   gap: 10px;
   padding: 18px 20px;
   border: 1px solid var(--cm-line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
@@ -582,12 +582,12 @@
   gap: 8px;
   padding: 18px;
   border: 1px solid var(--cm-line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--d-card-bg);
 }
 .toolName {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .toolLink {
   display: inline-flex;
@@ -595,7 +595,7 @@
   gap: 6px;
   color: var(--d-link, var(--cm-violet-hi));
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .toolLink:hover {
@@ -619,7 +619,7 @@
   background: var(--cm-violet);
   color: #fff;
   font-size: 0.68rem;
-  font-weight: 800;
+  font-weight: 700;
   pointer-events: none;
 }
 .popover {
@@ -631,7 +631,7 @@
   max-height: 440px;
   overflow: auto;
   border: 1px solid var(--cm-line-strong);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--d-popover-bg);
   box-shadow: var(--d-popover-shadow);
 }
@@ -645,7 +645,7 @@
   border-bottom: 1px solid var(--d-hairline);
   background: var(--d-popover-bg);
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .linkButton {
   border: 0;
@@ -653,7 +653,7 @@
   color: var(--d-link, var(--cm-violet-hi));
   font: inherit;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .linkButton:hover {
@@ -691,7 +691,7 @@
   margin: 0 auto 16px;
   padding: 12px 16px;
   border: 1px solid var(--cm-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--d-card-bg);
 }
 .stageBarText {
@@ -706,7 +706,7 @@
 }
 .stageBarText b {
   color: var(--cm-ink);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* ---------------------------------------------------------------- modals */
@@ -739,14 +739,14 @@
   display: grid;
   gap: 2px;
   font-size: 0.86rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .fieldLabel {
   display: block;
   margin-bottom: 8px;
   color: var(--cm-ink-dim);
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .select {
   width: 100%;
@@ -876,7 +876,7 @@
   color: var(--cm-ink-dim);
   font: inherit;
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .filter:hover {
@@ -913,7 +913,7 @@
   gap: 8px;
   color: var(--cm-ink-faint);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .sortBox select {
   padding: 7px 10px;
@@ -923,7 +923,7 @@
   color: var(--cm-ink);
   font: inherit;
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .sortBox option {
   background: var(--d-modal-bg, #15122e);
@@ -950,7 +950,7 @@
   gap: 8px;
   margin-bottom: 10px;
   font-size: 0.98rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .groupCount {
   padding: 0 8px;
@@ -967,7 +967,7 @@
   color: var(--d-link, var(--cm-violet-hi));
   font: inherit;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .moreLink:hover {
@@ -991,7 +991,7 @@
   padding: 16px 18px;
   border: 1px solid var(--cm-line);
   border-left: 4px solid var(--cm-violet-hi);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
@@ -1027,7 +1027,7 @@
 .storyLink {
   color: var(--cm-ink);
   font-size: 0.98rem;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
@@ -1039,7 +1039,7 @@
 .storyTable {
   overflow: hidden;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
@@ -1057,7 +1057,7 @@
   background: var(--d-fill-1);
   color: var(--cm-ink-faint);
   font-size: 0.74rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .trackLabels {
   font-size: 0.68rem;
@@ -1157,7 +1157,7 @@
   color: var(--cm-ink);
   font: inherit;
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .rowToggle:hover {
@@ -1165,7 +1165,7 @@
 }
 .rowTogglePrimary {
   border-color: transparent;
-  background: linear-gradient(100deg, #4d8bff, #8b5cf6 60%, #b45cff);
+  background: linear-gradient(100deg, #4d8bff, var(--acc-500) 60%, #b45cff);
   color: #fff;
 }
 .flip {
@@ -1225,7 +1225,7 @@
   gap: 8px;
   min-width: 0;
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .stageCardActions {
   display: flex;
@@ -1307,7 +1307,7 @@
   gap: 8px;
   margin-bottom: 2px;
   font-size: 0.86rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .teamLineMine .teamStage {
   color: var(--cm-violet-hi);
@@ -1319,7 +1319,7 @@
 }
 .teamPeople b {
   color: var(--cm-ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 .mineTag {
   padding: 1px 8px;
@@ -1328,7 +1328,7 @@
   background: var(--d-accent-fill);
   color: var(--cm-violet-hi);
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .railReview {
   display: grid;
@@ -1446,7 +1446,7 @@
   margin-top: 6px;
   color: var(--cm-violet-hi);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .whenLate {
   color: var(--d-danger-fg);
@@ -1471,7 +1471,7 @@
   gap: 9px;
   color: var(--cm-ink);
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .stateDot {
   width: 9px;
@@ -1484,7 +1484,7 @@
   --state: #3b82f6;
 }
 .state_not_started {
-  --state: #8b5cf6;
+  --state: var(--acc-500);
 }
 .state_completed {
   --state: #22c55e;
@@ -1499,13 +1499,13 @@
   background: var(--d-fill-1);
   color: var(--cm-ink-dim);
   font-size: 0.76rem;
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
 }
 .stateMore {
   color: var(--cm-violet-hi);
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .stateMore:hover {

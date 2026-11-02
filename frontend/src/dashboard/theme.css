@@ -8,13 +8,13 @@
  * To change how the light theme looks, change the values in the light block. Nothing else needs to change.
  */
 /*
- * The dashboards' font: Outfit, for headings and text alike (the landing page keeps its own fonts, because
+ * The dashboards' font: Inter, for headings and text alike (the landing page keeps its own fonts, because
  * data-theme is only on <html> while a dashboard is open). Headings that were set in the old serif at weight 400
- * use --cm-display-weight, so they keep the weight they need in Outfit.
+ * use --cm-display-weight, so they keep the weight they need in Inter.
  */
 :root[data-theme] {
-  --cm-font-display: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --cm-font-body: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --cm-font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --cm-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --cm-display-weight: 600;
 }
 
@@ -27,13 +27,13 @@
   --d-popover-bg: #140f26;
   --d-popover-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9);
   --d-modal-bg: linear-gradient(180deg, #171029 0%, #0d0919 100%);
-  --d-modal-shadow: 0 50px 140px -30px rgba(122, 60, 255, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+  --d-modal-shadow: 0 50px 140px -30px rgb(var(--acc-rgb) / 0.55), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
   --d-scrim: rgba(3, 1, 10, 0.72);
   --d-sidebar-bg: linear-gradient(180deg, #0b0718 0%, #080512 100%);
   --d-sidebar-shadow: 30px 0 90px -30px rgba(0, 0, 0, 0.9);
   --d-topbar-bg: rgba(8, 5, 18, 0.94);
   --d-topbar-ring: #0b0718;
-  --d-shell-glow-1: rgba(122, 60, 255, 0.18);
+  --d-shell-glow-1: rgb(var(--acc-rgb) / 0.18);
   --d-shell-glow-2: rgba(47, 107, 255, 0.08);
   --d-grid-line: rgba(255, 255, 255, 0.022);
 
@@ -43,15 +43,15 @@
   --d-fill-3: rgba(255, 255, 255, 0.1);
   --d-hairline: rgba(255, 255, 255, 0.055);
   --d-checkbox-line: rgba(255, 255, 255, 0.28);
-  --d-row-hover: rgba(122, 60, 255, 0.07);
-  --d-row-selected: rgba(122, 60, 255, 0.14);
-  --d-col-focus: rgba(122, 60, 255, 0.16);
-  --d-col-focus-selected: rgba(122, 60, 255, 0.24);
-  --d-accent-fill: rgba(122, 60, 255, 0.16);
-  --d-accent-fill-2: rgba(122, 60, 255, 0.18);
-  --d-accent-fill-3: rgba(122, 60, 255, 0.2);
-  --d-nav-active: linear-gradient(90deg, rgba(122, 60, 255, 0.26), rgba(122, 60, 255, 0.1));
-  --d-tile-shadow: 0 18px 50px -20px rgba(122, 60, 255, 0.8);
+  --d-row-hover: rgb(var(--acc-rgb) / 0.07);
+  --d-row-selected: rgb(var(--acc-rgb) / 0.14);
+  --d-col-focus: rgb(var(--acc-rgb) / 0.16);
+  --d-col-focus-selected: rgb(var(--acc-rgb) / 0.24);
+  --d-accent-fill: rgb(var(--acc-rgb) / 0.16);
+  --d-accent-fill-2: rgb(var(--acc-rgb) / 0.18);
+  --d-accent-fill-3: rgb(var(--acc-rgb) / 0.2);
+  --d-nav-active: linear-gradient(90deg, rgb(var(--acc-rgb) / 0.26), rgb(var(--acc-rgb) / 0.1));
+  --d-tile-shadow: 0 18px 50px -20px rgb(var(--acc-rgb) / 0.8);
 
   /* form fields */
   --d-field-bg: rgba(255, 255, 255, 0.05);
@@ -63,7 +63,7 @@
   --d-btn2-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025)), #141026;
   --d-btn2-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   --d-btn2-hover-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)), #19133060;
-  --d-btn2-hover-border: rgba(200, 180, 255, 0.55);
+  --d-btn2-hover-border: rgb(var(--acc-hi-rgb) / 0.55);
 
   /* text colours that must flip */
   --d-strong: #fff; /* brightest text: hover and current-page */
@@ -98,10 +98,10 @@
   --d-info-fg: #93c5fd;
   --d-info-bg: rgba(59, 130, 246, 0.14);
   --d-info-bd: rgba(96, 165, 250, 0.35);
-  --d-violet-bd: rgba(183, 155, 255, 0.4);
+  --d-violet-bd: rgb(var(--acc-hi-rgb) / 0.4);
 
   /* the 3D logo's light */
-  --d-logo-glow: radial-gradient(circle, rgba(122, 60, 255, 0.46) 0%, rgba(47, 107, 255, 0.16) 42%, transparent 68%);
+  --d-logo-glow: radial-gradient(circle, rgb(var(--acc-rgb) / 0.46) 0%, rgba(47, 107, 255, 0.16) 42%, transparent 68%);
   --d-halo-opacity: 0.62;
 }
 
@@ -122,41 +122,41 @@
   --cm-ink: #140f2b;
   --cm-ink-dim: #48435f;
   --cm-ink-faint: #5b5579;
-  --cm-violet-hi: #5b2fd6;
-  --cm-line: rgba(64, 42, 150, 0.17);
-  --cm-line-strong: rgba(64, 42, 150, 0.32);
+  --cm-violet-hi: var(--acc-700);
+  --cm-line: rgb(var(--acc-deep-rgb) / 0.17);
+  --cm-line-strong: rgb(var(--acc-deep-rgb) / 0.32);
 
   --d-card-bg: linear-gradient(180deg, #fcfbff 0%, #f6f4fc 100%);
-  --d-card-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 3px rgba(48, 30, 120, 0.1), 0 30px 60px -38px rgba(60, 36, 150, 0.45);
-  --d-card-shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(48, 30, 120, 0.1), 0 18px 40px -28px rgba(60, 36, 150, 0.4);
+  --d-card-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 3px rgb(var(--acc-deep-rgb) / 0.1), 0 30px 60px -38px rgb(var(--acc-deep-rgb) / 0.45);
+  --d-card-shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgb(var(--acc-deep-rgb) / 0.1), 0 18px 40px -28px rgb(var(--acc-deep-rgb) / 0.4);
   --d-solid: #f8f7fd;
   --d-popover-bg: #fdfcff;
-  --d-popover-shadow: 0 24px 60px -18px rgba(60, 36, 150, 0.4), 0 0 0 1px rgba(64, 42, 150, 0.12);
+  --d-popover-shadow: 0 24px 60px -18px rgb(var(--acc-deep-rgb) / 0.4), 0 0 0 1px rgb(var(--acc-deep-rgb) / 0.12);
   --d-modal-bg: linear-gradient(180deg, #fcfbff 0%, #f5f3fc 100%);
-  --d-modal-shadow: 0 40px 110px -30px rgba(72, 44, 160, 0.5);
+  --d-modal-shadow: 0 40px 110px -30px rgb(var(--acc-deep-rgb) / 0.5);
   --d-scrim: rgba(30, 20, 62, 0.42);
   --d-sidebar-bg: linear-gradient(180deg, #f8f6fe 0%, #efecf8 100%);
-  --d-sidebar-shadow: 30px 0 90px -30px rgba(60, 36, 150, 0.45);
+  --d-sidebar-shadow: 30px 0 90px -30px rgb(var(--acc-deep-rgb) / 0.45);
   --d-topbar-bg: rgba(248, 246, 254, 0.9);
   --d-topbar-ring: #f8f6fe;
-  --d-shell-glow-1: rgba(122, 60, 255, 0.2);
+  --d-shell-glow-1: rgb(var(--acc-rgb) / 0.2);
   --d-shell-glow-2: rgba(47, 107, 255, 0.13);
-  --d-grid-line: rgba(64, 42, 150, 0.06);
+  --d-grid-line: rgb(var(--acc-deep-rgb) / 0.06);
 
-  --d-fill-1: rgba(64, 42, 150, 0.055);
-  --d-fill-2: rgba(64, 42, 150, 0.08);
-  --d-fill-3: rgba(64, 42, 150, 0.13);
-  --d-hairline: rgba(64, 42, 150, 0.13);
-  --d-checkbox-line: rgba(64, 42, 150, 0.42);
-  --d-row-hover: rgba(122, 60, 255, 0.07);
-  --d-row-selected: rgba(122, 60, 255, 0.12);
-  --d-col-focus: rgba(122, 60, 255, 0.11);
-  --d-col-focus-selected: rgba(122, 60, 255, 0.18);
-  --d-accent-fill: rgba(110, 56, 245, 0.11);
-  --d-accent-fill-2: rgba(110, 56, 245, 0.14);
-  --d-accent-fill-3: rgba(110, 56, 245, 0.17);
-  --d-nav-active: linear-gradient(90deg, rgba(110, 56, 245, 0.18), rgba(110, 56, 245, 0.06));
-  --d-tile-shadow: 0 14px 34px -16px rgba(110, 56, 245, 0.55);
+  --d-fill-1: rgb(var(--acc-deep-rgb) / 0.055);
+  --d-fill-2: rgb(var(--acc-deep-rgb) / 0.08);
+  --d-fill-3: rgb(var(--acc-deep-rgb) / 0.13);
+  --d-hairline: rgb(var(--acc-deep-rgb) / 0.13);
+  --d-checkbox-line: rgb(var(--acc-deep-rgb) / 0.42);
+  --d-row-hover: rgb(var(--acc-rgb) / 0.07);
+  --d-row-selected: rgb(var(--acc-rgb) / 0.12);
+  --d-col-focus: rgb(var(--acc-rgb) / 0.11);
+  --d-col-focus-selected: rgb(var(--acc-rgb) / 0.18);
+  --d-accent-fill: rgb(var(--acc-rgb) / 0.11);
+  --d-accent-fill-2: rgb(var(--acc-rgb) / 0.14);
+  --d-accent-fill-3: rgb(var(--acc-rgb) / 0.17);
+  --d-nav-active: linear-gradient(90deg, rgb(var(--acc-rgb) / 0.18), rgb(var(--acc-rgb) / 0.06));
+  --d-tile-shadow: 0 14px 34px -16px rgb(var(--acc-rgb) / 0.55);
 
   /* white is kept for the places you type and the buttons, so they stand out on the lavender cards */
   --d-field-bg: #ffffff;
@@ -165,9 +165,9 @@
   --d-caret: #140f2b;
 
   --d-btn2-bg: linear-gradient(180deg, #ffffff, #f8f6fe);
-  --d-btn2-shadow: 0 1px 2px rgba(48, 30, 120, 0.12), inset 0 1px 0 #ffffff;
+  --d-btn2-shadow: 0 1px 2px rgb(var(--acc-deep-rgb) / 0.12), inset 0 1px 0 #ffffff;
   --d-btn2-hover-bg: #f1edff;
-  --d-btn2-hover-border: rgba(91, 47, 214, 0.5);
+  --d-btn2-hover-border: rgb(var(--acc-deep-rgb) / 0.5);
 
   --d-strong: #0f0a26;
   --d-switch-knob: #ffffff;
@@ -200,9 +200,9 @@
   --d-info-fg: #1d4ed8;
   --d-info-bg: rgba(37, 99, 235, 0.1);
   --d-info-bd: rgba(37, 99, 235, 0.3);
-  --d-violet-bd: rgba(91, 47, 214, 0.36);
+  --d-violet-bd: rgb(var(--acc-deep-rgb) / 0.36);
 
-  --d-logo-glow: radial-gradient(circle, rgba(122, 60, 255, 0.36) 0%, rgba(47, 107, 255, 0.14) 42%, transparent 68%);
+  --d-logo-glow: radial-gradient(circle, rgb(var(--acc-rgb) / 0.36) 0%, rgba(47, 107, 255, 0.14) 42%, transparent 68%);
   --d-halo-opacity: 0.6;
 }
 
@@ -232,4 +232,192 @@
     box-shadow 0.4s ease,
     fill 0.4s ease,
     stroke 0.4s ease !important;
+}
+/* ------------------------------------------------------------------------------------------ glass look
+ * Both themes: the page is a soft colour wash, the content sits on frosted glass (see DashboardLayout.module.css),
+ * and the cards on it are a thin, see-through layer with a light top edge. One accent colour, picked with the colour button (see the palettes below; violet is the default).
+ */
+:root[data-theme='dark'] {
+  --cm-void: var(--acc-void-dark);
+  --cm-violet: var(--acc-600);
+  --cm-grad: linear-gradient(110deg, var(--acc-500) 0%, var(--acc-600) 50%, var(--acc-end) 100%);
+  --cm-line: rgba(255, 255, 255, 0.1);
+  --cm-line-strong: rgba(255, 255, 255, 0.2);
+  --cm-violet-hi: var(--acc-400);
+
+  --d-card-bg: rgba(255, 255, 255, 0.05);
+  --d-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 60px -40px rgba(0, 0, 0, 0.8);
+  --d-card-shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 16px 40px -30px rgba(0, 0, 0, 0.75);
+  --d-solid: #15112a;
+  --d-popover-bg: #171230;
+  --d-modal-bg: linear-gradient(180deg, rgba(30, 23, 56, 0.96) 0%, rgba(18, 13, 36, 0.97) 100%);
+  --d-modal-shadow: 0 50px 120px -30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --d-scrim: rgba(6, 5, 11, 0.6);
+
+  --d-fill-1: rgba(255, 255, 255, 0.045);
+  --d-fill-2: rgba(255, 255, 255, 0.07);
+  --d-fill-3: rgba(255, 255, 255, 0.11);
+  --d-hairline: rgba(255, 255, 255, 0.07);
+  --d-row-hover: rgb(var(--acc-rgb) / 0.08);
+  --d-row-selected: rgb(var(--acc-rgb) / 0.15);
+  --d-accent-fill: rgb(var(--acc-rgb) / 0.16);
+  --d-accent-fill-2: rgb(var(--acc-rgb) / 0.2);
+  --d-accent-fill-3: rgb(var(--acc-rgb) / 0.24);
+  --d-tile-shadow: 0 14px 34px -16px rgb(var(--acc-rgb) / 0.8);
+
+  --d-field-bg: rgba(255, 255, 255, 0.05);
+  --d-field-bg-focus: rgba(255, 255, 255, 0.08);
+  --d-autofill: #1a1530;
+
+  --d-btn2-bg: rgba(255, 255, 255, 0.06);
+  --d-btn2-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --d-btn2-hover-bg: rgba(255, 255, 255, 0.1);
+  --d-btn2-hover-border: rgb(var(--acc-hi-rgb) / 0.55);
+
+  --d-eyebrow: var(--acc-400);
+  --d-link: var(--acc-300);
+}
+
+:root[data-theme='light'] {
+  --cm-void: var(--acc-void-light);
+  --cm-ink: var(--acc-ink-light);
+  --cm-violet: var(--acc-600);
+  --cm-grad: linear-gradient(110deg, var(--acc-500) 0%, var(--acc-600) 50%, var(--acc-end) 100%);
+  --cm-ink-dim: #4f4a68;
+  --cm-ink-faint: #6a6487;
+  --cm-violet-hi: var(--acc-700);
+  --cm-line: rgb(var(--acc-deep-rgb) / 0.14);
+  --cm-line-strong: rgb(var(--acc-deep-rgb) / 0.28);
+
+  --d-card-bg: rgba(255, 255, 255, 0.55);
+  --d-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 24px 50px -36px rgb(var(--acc-deep-rgb) / 0.35);
+  --d-card-shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 14px 34px -26px rgb(var(--acc-deep-rgb) / 0.3);
+  --d-solid: #f6f4fc;
+  --d-popover-bg: #fdfcff;
+  --d-modal-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 243, 253, 0.97) 100%);
+  --d-scrim: rgba(40, 28, 90, 0.3);
+
+  --d-fill-1: rgba(255, 255, 255, 0.45);
+  --d-fill-2: rgba(255, 255, 255, 0.65);
+  --d-fill-3: rgba(255, 255, 255, 0.85);
+  --d-hairline: rgb(var(--acc-deep-rgb) / 0.1);
+  --d-accent-fill: rgb(var(--acc-rgb) / 0.1);
+  --d-accent-fill-2: rgb(var(--acc-rgb) / 0.14);
+  --d-accent-fill-3: rgb(var(--acc-rgb) / 0.18);
+  --d-tile-shadow: 0 12px 28px -16px rgb(var(--acc-rgb) / 0.55);
+
+  --d-field-bg: rgba(255, 255, 255, 0.8);
+  --d-field-bg-focus: #ffffff;
+
+  --d-btn2-bg: rgba(255, 255, 255, 0.7);
+  --d-btn2-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgb(var(--acc-deep-rgb) / 0.08);
+  --d-btn2-hover-bg: #ffffff;
+  --d-btn2-hover-border: rgb(var(--acc-rgb) / 0.45);
+
+  --d-eyebrow: var(--acc-700);
+  --d-link: var(--acc-700);
+}
+
+/* ------------------------------------------------------------------------------------------ the colour palettes
+ * The colour button at the bottom-right of every dashboard (AccentPicker.jsx) puts data-accent on <html>.
+ * Each palette is one hue in a few shades, the page wash behind the glass, the menu panel's tint and, in light,
+ * a text colour with a touch of the same hue. Violet is the default (no data-accent).
+ */
+:root {
+  --acc-300: #c4b5fd;
+  --acc-400: #a78bfa;
+  --acc-500: #8b5cf6;
+  --acc-600: #7c3aed;
+  --acc-700: #6d28d9;
+  --acc-end: #4f46e5;
+  --acc-rgb: 124 58 237;
+  --acc-hi-rgb: 167 139 250;
+  --acc-deep-rgb: 76 52 170;
+  --acc-blob-2: 96 165 250;
+  --acc-blob-3: 240 171 252;
+  --acc-panel: rgba(18, 12, 40, 0.74);
+  --acc-void-dark: #06050b;
+  --acc-void-light: #eeeaf8;
+  --acc-ink-light: #17142a;
+}
+:root[data-accent='emerald'] {
+  --acc-300: #6ee7b7;
+  --acc-400: #34d399;
+  --acc-500: #10b981;
+  --acc-600: #059669;
+  --acc-700: #047857;
+  --acc-end: #0d9488;
+  --acc-rgb: 5 150 105;
+  --acc-hi-rgb: 52 211 153;
+  --acc-deep-rgb: 20 110 80;
+  --acc-blob-2: 45 212 191;
+  --acc-blob-3: 163 230 53;
+  --acc-panel: rgba(6, 28, 21, 0.78);
+  --acc-void-dark: #040a08;
+  --acc-void-light: #e5f4ec;
+  --acc-ink-light: #0b2a1f;
+}
+:root[data-accent='ocean'] {
+  --acc-300: #93c5fd;
+  --acc-400: #60a5fa;
+  --acc-500: #3b82f6;
+  --acc-600: #2563eb;
+  --acc-700: #1d4ed8;
+  --acc-end: #4338ca;
+  --acc-rgb: 37 99 235;
+  --acc-hi-rgb: 96 165 250;
+  --acc-deep-rgb: 30 64 175;
+  --acc-blob-2: 34 211 238;
+  --acc-blob-3: 129 140 248;
+  --acc-panel: rgba(8, 16, 42, 0.78);
+  --acc-void-dark: #04060d;
+  --acc-void-light: #e7edfb;
+  --acc-ink-light: #0e1a3a;
+}
+:root[data-accent='rose'] {
+  --acc-300: #f9a8d4;
+  --acc-400: #f472b6;
+  --acc-500: #ec4899;
+  --acc-600: #db2777;
+  --acc-700: #be185d;
+  --acc-end: #9333ea;
+  --acc-rgb: 219 39 119;
+  --acc-hi-rgb: 244 114 182;
+  --acc-deep-rgb: 150 30 90;
+  --acc-blob-2: 192 132 252;
+  --acc-blob-3: 251 113 133;
+  --acc-panel: rgba(38, 8, 28, 0.78);
+  --acc-void-dark: #0b0509;
+  --acc-void-light: #f8e8f1;
+  --acc-ink-light: #3a0b25;
+}
+:root[data-accent='sunset'] {
+  --acc-300: #fdba74;
+  --acc-400: #fb923c;
+  --acc-500: #f97316;
+  --acc-600: #ea580c;
+  --acc-700: #c2410c;
+  --acc-end: #dc2626;
+  --acc-rgb: 234 88 12;
+  --acc-hi-rgb: 251 146 60;
+  --acc-deep-rgb: 160 60 20;
+  --acc-blob-2: 251 191 36;
+  --acc-blob-3: 244 114 182;
+  --acc-panel: rgba(38, 15, 6, 0.8);
+  --acc-void-dark: #0b0705;
+  --acc-void-light: #f8ebe3;
+  --acc-ink-light: #3a1607;
+}
+
+/* the colours glide to the new palette instead of jumping (added briefly by the colour button) */
+:root.cm-accent-fade *,
+:root.cm-accent-fade *::before,
+:root.cm-accent-fade *::after {
+  transition:
+    background-color 0.6s ease,
+    border-color 0.6s ease,
+    color 0.6s ease,
+    box-shadow 0.6s ease,
+    fill 0.6s ease,
+    stroke 0.6s ease !important;
 }

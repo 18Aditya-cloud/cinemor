@@ -1,7 +1,7 @@
 /* ---------------------------------------------------------------- the Employees table */
 .id {
   color: var(--d-link);
-  font-weight: 800;
+  font-weight: 700;
 }
 .email {
   display: inline-flex;
@@ -25,11 +25,11 @@
   background: var(--d-accent-fill);
   color: var(--cm-violet-hi);
   font-size: 0.74rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 .num {
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .over {
@@ -52,7 +52,7 @@
 }
 .sectionTitle {
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .sectionHint {
   color: var(--cm-ink-faint);
@@ -68,7 +68,7 @@
   margin-top: 8px;
   color: var(--d-danger-fg);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .empty {
   padding: 14px;
@@ -132,7 +132,7 @@
 }
 .checkOn .box {
   border-color: transparent;
-  background: linear-gradient(135deg, #4d8bff, #8b5cf6);
+  background: linear-gradient(135deg, #4d8bff, var(--acc-500));
   color: #fff;
 }
 .input:focus-visible + .box {
@@ -146,7 +146,7 @@
   display: block;
   overflow-wrap: anywhere;
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .checkOn .checkTitle {
   color: var(--cm-ink);

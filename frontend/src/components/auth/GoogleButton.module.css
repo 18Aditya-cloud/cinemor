@@ -9,14 +9,14 @@
   justify-content: center;
   gap: 12px;
   width: 100%;
-  height: 50px;
+  height: 46px;
   padding: 0 20px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 999px;
-  background: #131314; /* the dark Google button style */
-  color: #e3e3e3;
-  font-size: 0.98rem;
-  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #efedf7;
+  font-size: 0.92rem;
+  font-weight: 500;
   cursor: pointer;
   overflow: hidden;
   transition: transform 0.3s var(--cm-ease), border-color 0.25s ease, background 0.25s ease, box-shadow 0.3s ease;
@@ -35,9 +35,9 @@
 
 .google:hover:not(:disabled) {
   transform: translateY(-1px);
-  border-color: rgba(255, 255, 255, 0.5);
-  background: #1b1b1d;
-  box-shadow: 0 12px 30px -14px rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.6);
 }
 .google:hover:not(:disabled)::before {
   opacity: 1;

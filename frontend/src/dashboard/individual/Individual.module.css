@@ -28,7 +28,7 @@
 }
 .card {
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
@@ -41,7 +41,7 @@
 }
 .sectionTitle {
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .sectionSub {
   margin-top: 2px;
@@ -54,7 +54,7 @@
   gap: 6px;
   color: var(--d-link);
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -92,7 +92,7 @@
 }
 .actionTitle {
   margin-top: 6px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .actionText {
   flex: 1;
@@ -125,7 +125,7 @@
 .rowTitle {
   display: block;
   overflow: hidden;
-  font-weight: 800;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -191,7 +191,7 @@
   color: var(--cm-ink-dim);
   font: inherit;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .tab:hover {
@@ -236,7 +236,7 @@
 }
 .cardTitle {
   margin-top: 14px;
-  font-weight: 800;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 .cardDesc {
@@ -309,7 +309,7 @@
 }
 .panelTitle {
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .panelSub {
   margin-top: 2px;
@@ -356,7 +356,7 @@
 }
 .choiceTitle {
   display: block;
-  font-weight: 800;
+  font-weight: 700;
 }
 .choiceText {
   display: block;
@@ -376,7 +376,7 @@
 }
 .choiceOn .choiceCheck {
   border-color: transparent;
-  background: linear-gradient(135deg, #4d8bff, #8b5cf6);
+  background: linear-gradient(135deg, #4d8bff, var(--acc-500));
   color: #fff;
 }
 .clientPick {
@@ -402,13 +402,13 @@
 }
 .previewTitle {
   margin-top: 6px;
-  font-weight: 800;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 .previewFor {
   color: var(--d-link);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 /* Edit Project: the description under "Update Project" */
 .previewDesc {
@@ -441,7 +441,7 @@
 .formError {
   color: var(--d-danger-fg);
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ---------------------------------------------------------------- one project */
@@ -452,7 +452,7 @@
   margin-bottom: 14px;
   color: var(--cm-ink-dim);
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .back:hover {
@@ -473,8 +473,8 @@
   min-width: 0;
 }
 .projectTitle {
-  font-size: clamp(1.6rem, 3vw, 2.1rem);
-  font-weight: 800;
+  font-size: clamp(1.3rem, 1.9vw, 1.5rem);
+  font-weight: 700;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -517,7 +517,7 @@
   padding: 20px;
   overflow: hidden;
   border: 1.5px solid var(--cm-line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--d-fill-1);
   color: inherit;
   font: inherit;
@@ -550,7 +550,7 @@
 .buildOn:hover {
   border-color: var(--cm-violet-hi);
   background: var(--d-accent-fill);
-  box-shadow: 0 22px 46px -30px rgba(139, 92, 246, 0.9);
+  box-shadow: 0 22px 46px -30px rgb(var(--acc-rgb) / 0.9);
 }
 .buildTop {
   position: relative;
@@ -565,8 +565,8 @@
   width: 46px;
   height: 46px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #4d8bff, #8b5cf6 55%, #d05cff);
-  box-shadow: 0 12px 26px -14px rgba(139, 92, 246, 0.95);
+  background: linear-gradient(135deg, #4d8bff, var(--acc-500) 55%, #d05cff);
+  box-shadow: 0 12px 26px -14px rgb(var(--acc-rgb) / 0.95);
   color: #fff;
 }
 .buildCheck {
@@ -579,13 +579,13 @@
 }
 .buildOn .buildCheck {
   border-color: transparent;
-  background: linear-gradient(135deg, #4d8bff, #8b5cf6);
+  background: linear-gradient(135deg, #4d8bff, var(--acc-500));
   color: #fff;
 }
 .buildTitle {
   position: relative;
   font-size: 1.06rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .buildText {
   position: relative;
@@ -601,7 +601,7 @@
   margin-top: 4px;
   color: var(--cm-violet-hi);
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .buildHint {
   margin-top: 14px;
@@ -619,7 +619,7 @@
 }
 .modulesTitle {
   font-size: 0.98rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .workshopRow {
   display: flex;
@@ -640,7 +640,7 @@
   min-width: 0;
 }
 .workshopTitle {
-  font-weight: 800;
+  font-weight: 700;
 }
 @keyframes buildIn {
   from {
@@ -665,7 +665,7 @@
   min-width: 0;
   padding: 18px;
   border: 1px solid var(--cm-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--d-fill-1);
   transition: border-color 0.2s ease, transform 0.2s ease;
 }
@@ -691,7 +691,7 @@
   background: var(--d-accent-fill);
   color: var(--cm-violet-hi);
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 .moduleTagSoon {
@@ -702,7 +702,7 @@
 .moduleTitle {
   margin: 0;
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .moduleText {
   flex: 1;
@@ -736,7 +736,7 @@
 }
 .storyTitle {
   overflow: hidden;
-  font-weight: 800;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -753,7 +753,7 @@
   border-radius: 999px;
   background: var(--d-accent-fill);
   color: var(--cm-violet-hi);
-  font-weight: 800;
+  font-weight: 700;
 }
 .storySourceImport {
   background: var(--d-info-bg);
@@ -771,7 +771,7 @@
   color: var(--d-link);
   font: inherit;
   font-size: 0.85rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .storyOpen:hover {
@@ -793,7 +793,7 @@
   margin-top: 10px;
 }
 .storyEmptyTitle {
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* the story reader (a window opened from the Stories list) */
@@ -914,7 +914,7 @@
   min-width: 0;
 }
 .statusName {
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.9rem;
 }
 .statusOn .statusName {
@@ -955,7 +955,7 @@
 .detailValue {
   display: block;
   margin-top: 2px;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
@@ -977,7 +977,7 @@
 }
 .clientName {
   margin-top: 8px;
-  font-weight: 800;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 .clientLine {

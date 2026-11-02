@@ -1,6 +1,6 @@
 .card {
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow);
   overflow: hidden;
@@ -30,7 +30,7 @@
   border-bottom: 1px solid var(--cm-line);
   color: var(--cm-ink-faint);
   font-size: 0.68rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.14em;
   text-align: left;
   text-transform: uppercase;
@@ -47,7 +47,7 @@
 }
 .table td strong {
   color: var(--cm-ink);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .table th:first-child,

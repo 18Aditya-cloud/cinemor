@@ -1,62 +1,265 @@
 /*
- * The rail is always the same dark colours, whichever theme (light or dark) the rest of the dashboard is in — a
- * fixed set of the dark theme's own values, defined here so the whole file can keep using the usual "--cm-" and
- * "--d-" names without caring which theme is active. Only this file needs to know that.
+ * The dashboard menu: an icon rail on the far left (it sits on the page, so it follows the light / dark theme) and,
+ * beside it, the menu panel in dark frosted glass (the same in both themes). The panel, the account menu and the
+ * rail's tooltip use a fixed set of the dark theme's values, defined once below, so this file can keep using the
+ * usual "--cm-" and "--d-" names without caring which theme is active.
  */
-.sidebar {
-  --cm-ink: #f4f0ff;
-  --cm-ink-dim: #b0a6d0;
-  --cm-ink-faint: #9187b2;
-  --cm-line: rgba(183, 155, 255, 0.14);
-  --cm-line-strong: rgba(183, 155, 255, 0.3);
-  --cm-violet-hi: #b79bff;
-  --d-fill-1: rgba(255, 255, 255, 0.045);
-  --d-fill-2: rgba(255, 255, 255, 0.065);
+.panel,
+.menu,
+.railTip {
+  --cm-ink: #ece8ff;
+  --cm-ink-dim: #c3bbe6;
+  --cm-ink-faint: #9d94c4;
+  --cm-line: rgba(255, 255, 255, 0.09);
+  --cm-line-strong: rgba(255, 255, 255, 0.18);
+  --cm-violet-hi: var(--acc-400);
+  --d-fill-1: rgba(255, 255, 255, 0.05);
+  --d-fill-2: rgba(255, 255, 255, 0.07);
   --d-fill-3: rgba(255, 255, 255, 0.11);
-  --d-accent-fill: rgba(122, 60, 255, 0.18);
-  --d-accent-fill-2: rgba(122, 60, 255, 0.2);
-  --d-nav-active: linear-gradient(90deg, rgba(122, 60, 255, 0.26), rgba(122, 60, 255, 0.1));
-  --d-popover-bg: #1a1430;
-  --d-popover-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9);
+  --d-accent-fill-2: rgb(var(--acc-rgb) / 0.22);
+  --d-popover-bg: #1a1433;
+  --d-popover-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --d-strong: #fff;
-  --d-brand-blue: #6aa0ff;
-  --d-sidebar-shadow: 0 30px 70px -24px rgba(0, 0, 0, 0.85);
-
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  width: 272px;
-  height: 100vh;
-  height: 100svh;
-  color: var(--cm-ink); /* the fixed colour above, not whichever the site's own theme currently has */
-  background: linear-gradient(180deg, #100a24 0%, #0a0616 100%);
-  transition: width 0.4s var(--cm-ease), margin 0.4s var(--cm-ease);
-  --tip-ink: #fff;
+  --d-brand-blue: var(--acc-400);
+  color: var(--cm-ink);
 }
 
-/* ---- "Search or jump to…" ---- */
-.search {
+.sidebar {
+  position: sticky;
+  top: 14px;
+  z-index: 30;
+  display: flex;
+  flex: none;
+  height: calc(100vh - 28px);
+  height: calc(100svh - 28px);
+}
+
+/* ------------------------------------------------------------------ the icon rail */
+.rail {
+  --rail-btn: rgba(255, 255, 255, 0.06);
+  --rail-line: rgba(255, 255, 255, 0.12);
+  --rail-ink: #a9a3c2;
+  --rail-on: color-mix(in srgb, var(--acc-700) 45%, #0c0918);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 72px;
+  padding: 4px 0 2px;
+}
+:root[data-theme='light'] .rail {
+  --rail-btn: rgba(255, 255, 255, 0.6);
+  --rail-line: rgba(255, 255, 255, 0.85);
+  --rail-ink: #5d5875;
+  --rail-on: color-mix(in srgb, var(--acc-700) 55%, #14101f);
+}
+.railLogo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  transition: transform 0.3s var(--cm-ease);
+}
+/* the logo itself, straight on the page with a soft glow of the accent colour, no tile behind it */
+.railLogo img {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 6px 16px rgb(var(--acc-rgb) / 0.55));
+}
+.railLogo:hover {
+  transform: scale(1.06);
+}
+/* the icons scroll on their own if there are more than fit */
+.railScroll {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.railScroll::-webkit-scrollbar {
+  display: none;
+}
+.railButton.railOnly {
+  display: none;
+}
+.collapsed .railButton.railOnly {
+  display: grid;
+}
+.railNav,
+.railGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.railGroup + .railGroup {
+  padding-top: 10px;
+  border-top: 1px solid var(--rail-line);
+}
+.railButton {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--rail-line);
+  border-radius: 12px;
+  background: var(--rail-btn);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  color: var(--rail-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s var(--cm-ease);
+}
+.railButton:hover {
+  color: var(--cm-ink);
+  border-color: var(--cm-line-strong);
+  transform: translateY(-1px);
+}
+.railOn,
+.railOn:hover {
+  border-color: transparent;
+  background: var(--rail-on);
+  color: #fff;
+}
+/* a short accent bar at the rail's left edge, beside the current page */
+.railOn::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: -15px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--acc-500);
+}
+.railSpacer {
+  flex: 1;
+}
+.railButton:focus-visible,
+.railLogo:focus-visible {
+  outline: 2px solid var(--acc-500);
+  outline-offset: 2px;
+}
+.themeIcon {
+  display: grid;
+  place-items: center;
+  animation: swapIcon 0.5s var(--cm-ease) both;
+}
+@keyframes swapIcon {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+}
+
+/* the name shown beside a rail icon on hover or keyboard focus (positioned in Sidebar.jsx) */
+.railTip {
+  position: absolute;
+  z-index: 45;
+  margin-left: 10px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: var(--d-popover-bg);
+  box-shadow: var(--d-popover-shadow);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: pre;
+  transform: translateY(-50%);
+  animation: tipIn 0.12s var(--cm-ease) both;
+  pointer-events: none;
+}
+@keyframes tipIn {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(-4px);
+  }
+}
+
+/* ------------------------------------------------------------------ the menu panel */
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 252px;
+  min-height: 0;
+  padding: 16px 14px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 0;
+  border-radius: 20px 0 0 20px;
+  background: var(--acc-panel);
+  -webkit-backdrop-filter: blur(26px) saturate(1.4);
+  backdrop-filter: blur(26px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.collapsed .panel {
+  display: none;
+}
+.panelHead {
   display: flex;
   align-items: center;
+  gap: 10px;
+  padding: 2px 2px 16px;
+}
+.collapse {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--cm-line-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cm-ink-faint);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.collapse:hover {
+  background: var(--d-fill-2);
+  color: var(--d-strong);
+}
+.wordmark {
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.wordmark em {
+  color: var(--d-brand-blue);
+  font-style: normal;
+}
+
+.search {
+  display: flex;
+  flex: none;
+  align-items: center;
   gap: 9px;
-  height: 42px;
-  margin: 0 14px 6px;
-  padding: 0 10px 0 12px;
-  border: 1px solid var(--cm-line);
-  border-radius: 13px;
-  background: var(--d-fill-1);
+  height: 40px;
+  margin-bottom: 8px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--d-fill-2);
   color: var(--cm-ink-faint);
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   text-align: left;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 .search:hover {
   border-color: var(--cm-line-strong);
-  background: var(--d-fill-2);
   color: var(--cm-ink-dim);
 }
 .searchText {
@@ -68,119 +271,42 @@
 }
 .kbd {
   flex: none;
-  padding: 2px 6px;
+  padding: 1px 6px;
   border: 1px solid var(--cm-line-strong);
-  border-radius: 6px;
-  color: var(--cm-ink-dim);
-  font: inherit;
-  font-size: 0.66rem;
-  font-weight: 700;
-}
-
-/* ---- the Light / Dark switch (wide rail) ---- */
-.themeSwitch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--cm-line);
-  border-radius: 14px;
-  background: var(--d-fill-1);
-}
-.themeOption {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 34px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
+  border-radius: 5px;
   color: var(--cm-ink-faint);
   font: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.themeOption:hover {
-  color: var(--cm-ink);
-}
-.themeOption:focus-visible,
-.search:focus-visible {
-  outline: 2px solid var(--cm-violet-hi);
-  outline-offset: 2px;
-}
-.themeOn,
-.themeOn:hover {
-  background: var(--d-fill-3);
-  color: var(--d-strong);
-  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.6);
-}
-/* the single theme button is only for the icon rail */
-.footButton.themeRailButton {
-  display: none;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  height: 84px;
-  padding: 0 22px;
-}
-.logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--cm-ink); /* anchors have their own default link colour otherwise, which would win over inheriting this */
-  text-decoration: none;
-}
-.logoImg {
-  flex: none;
-  filter: drop-shadow(0 4px 14px rgba(122, 60, 255, 0.65));
-}
-.wordmark {
-  font-size: 1.16rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-}
-.wordmark em {
-  color: var(--d-brand-blue);
-  font-style: normal;
+  font-size: 0.68rem;
 }
 
 .nav {
   flex: 1;
-  padding: 6px 14px 12px;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 0 4px 6px;
   overflow-y: auto;
-  overflow-x: visible;
-}
-.group + .group {
-  margin-top: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
 }
 .section {
-  margin: 14px 10px 8px;
+  margin: 18px 6px 8px;
   color: var(--cm-ink-faint);
-  font-size: 0.64rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 0.74rem;
+  font-weight: 500;
 }
-
 .link {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 46px;
-  margin-bottom: 4px;
-  padding: 0 13px;
-  border-radius: 14px;
+  gap: 10px;
+  height: 40px;
+  margin-bottom: 2px;
+  padding: 0 12px;
+  border-radius: 11px;
   color: var(--cm-ink-dim);
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: 0.86rem;
+  font-weight: 500;
   text-decoration: none;
-  transition: background 0.25s ease, color 0.25s ease, transform 0.3s var(--cm-ease);
+  transition: background 0.2s ease, color 0.2s ease;
 }
 .link:hover {
   background: var(--d-fill-2);
@@ -190,252 +316,119 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
+  color: var(--cm-ink-faint);
+  transition: color 0.2s ease;
+}
+.link:hover .linkIcon {
+  color: var(--cm-ink);
+}
+.linkText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .active,
 .active:hover {
-  background: var(--d-nav-active);
-  color: var(--d-strong);
+  background: linear-gradient(90deg, var(--acc-600), var(--acc-500));
+  color: #fff;
+  box-shadow: 0 8px 20px -10px var(--acc-600), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
-/* a bright bar on the left edge of the current page (the labelled, expanded rail) */
-.active::before {
-  content: '';
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 0;
-  width: 3px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #4d8bff, #9a5cff);
-  box-shadow: 0 0 14px rgba(122, 60, 255, 0.9);
+.active .linkIcon,
+.active:hover .linkIcon {
+  color: #fff;
 }
-.active svg {
-  color: var(--cm-violet-hi);
-}
-/* a menu item with its own colour (the creator workspace): its icon sits on a small tinted square */
-.toned .linkIcon {
-  width: 28px;
-  height: 28px;
-  margin: -3px -3px -3px -3px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--tone) 16%, transparent);
-  color: var(--tone);
-}
-.toned.active svg,
-.toned svg {
-  color: var(--tone);
+.link:focus-visible,
+.search:focus-visible,
+.collapse:focus-visible {
+  outline: 2px solid var(--cm-violet-hi);
+  outline-offset: 2px;
 }
 
-/* the one label shown next to whichever icon has the mouse or the keyboard focus, once the rail is icon-only.
-   It is positioned in JS (Sidebar.jsx: showTip) and sits directly in <aside>, not inside the scrolling <nav>, so
-   nav's own scrollbar can never clip it (a scrolling box clips both directions once either one scrolls). */
-.railTip {
-  position: absolute;
-  left: 100%;
-  z-index: 45;
-  margin-left: 10px;
-  padding: 7px 13px;
-  border-radius: 10px;
-  background: var(--d-popover-bg);
-  box-shadow: var(--d-popover-shadow);
-  color: var(--tip-ink);
-  font-size: 0.78rem;
-  font-weight: 700;
-  white-space: nowrap;
-  transform: translateY(-50%);
-  animation: tipIn 0.12s var(--cm-ease) both;
-  pointer-events: none;
-}
-.railTip::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: -4px;
-  width: 8px;
-  height: 8px;
-  background: var(--d-popover-bg);
-  transform: translateY(-50%) rotate(45deg);
-}
-@keyframes tipIn {
-  from {
-    opacity: 0;
-    transform: translateY(-50%) translateX(-4px);
-  }
-}
-
-.collapse {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 44px;
-  margin: 4px 14px 16px;
-  border: 1px solid var(--cm-line);
-  border-radius: 14px;
-  background: var(--d-fill-1);
-  color: var(--cm-ink-faint);
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: background 0.25s ease, color 0.25s ease;
-}
-.collapse:hover {
-  background: var(--d-fill-3);
-  color: var(--d-strong);
-}
-
-/* ---- the foot: Light / Dark and the account ---- */
-.foot {
-  display: grid;
-  gap: 8px;
-  margin: 0 14px 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--cm-line);
-}
-.footButton {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 44px;
-  padding: 0 13px;
-  border: 1px solid var(--cm-line);
-  border-radius: 14px;
-  background: var(--d-fill-1);
-  color: var(--cm-ink-dim);
-  font: inherit;
-  font-size: 0.86rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
-}
-.footButton:hover {
-  border-color: var(--cm-line-strong);
-  background: var(--d-fill-3);
-  color: var(--d-strong);
-}
-.themeIcon {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  color: var(--cm-violet-hi);
-  animation: swapIcon 0.5s var(--cm-ease) both;
-}
-@keyframes swapIcon {
-  from {
-    opacity: 0;
-    transform: rotate(-90deg) scale(0.5);
-  }
-}
+/* ------------------------------------------------------------------ the account */
 .menuWrap {
   position: relative;
 }
 .user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 5px 10px 5px 5px;
-  border: 1px solid var(--cm-line);
-  border-radius: 16px;
-  background: var(--d-fill-1);
-  color: inherit;
-  font: inherit;
-  text-align: left;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   cursor: pointer;
-  transition: background 0.25s ease, border-color 0.25s ease;
-}
-.user:hover {
-  border-color: var(--cm-line-strong);
-  background: var(--d-fill-3);
 }
 .avatar {
   display: grid;
-  flex: none;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-  color: #fff;
-  font-size: 0.76rem;
-  font-weight: 800;
-  box-shadow: 0 8px 22px -8px rgba(122, 60, 255, 0.9);
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--rail-line);
+  border-radius: 50%;
+  background: var(--rail-btn);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: var(--cm-ink);
+  font-size: 0.74rem;
+  font-weight: 600;
+  transition: border-color 0.2s ease;
 }
-.userText {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  line-height: 1.25;
+.user:hover .avatar,
+.user[aria-expanded='true'] .avatar {
+  border-color: var(--acc-500);
 }
-.userName {
-  overflow: hidden;
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.userRole {
-  overflow: hidden;
-  color: var(--cm-ink-faint);
-  font-size: 0.68rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.chevron {
-  flex: none;
-  color: var(--cm-ink-faint);
-  transform: rotate(-90deg);
-  transition: transform 0.3s var(--cm-ease);
-}
-.flip {
-  transform: rotate(90deg);
+.user:focus-visible {
+  outline: 2px solid var(--acc-500);
+  outline-offset: 2px;
 }
 /* the account menu opens beside the rail, lined up with its bottom */
 .menu {
   position: absolute;
   bottom: 0;
-  left: calc(100% + 26px);
+  left: calc(100% + 14px);
   z-index: 46;
-  width: 230px;
+  width: 232px;
   padding: 6px;
   border: 1px solid var(--cm-line-strong);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--d-popover-bg);
   box-shadow: var(--d-popover-shadow);
-  animation: menuIn 0.24s var(--cm-ease) both;
+  animation: menuIn 0.22s var(--cm-ease) both;
 }
 .menuHead {
   display: grid;
   gap: 2px;
   margin-bottom: 4px;
-  padding: 8px 12px 10px;
+  padding: 8px 10px 10px;
   border-bottom: 1px solid var(--cm-line);
 }
 .menuName {
   overflow: hidden;
-  font-size: 0.9rem;
-  font-weight: 800;
+  font-size: 0.88rem;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .menuRole {
   color: var(--cm-ink-faint);
   font-size: 0.74rem;
-  font-weight: 600;
 }
 .menuItem {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding: 11px 12px;
+  padding: 10px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 9px;
   background: transparent;
   color: var(--cm-ink);
   font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: 0.86rem;
+  font-weight: 500;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -444,10 +437,7 @@
 .menuItem:hover {
   background: var(--d-accent-fill-2);
 }
-.footButton:focus-visible,
-.user:focus-visible,
-.menuItem:focus-visible,
-.collapse:focus-visible {
+.menuItem:focus-visible {
   outline: 2px solid var(--cm-violet-hi);
   outline-offset: 2px;
 }
@@ -458,208 +448,46 @@
   }
 }
 
-/* ---- collapsed: the icon-only rail (the default look) ---- */
-.collapsed {
-  width: 92px;
-}
-.collapsed .wordmark,
-.collapsed .linkText,
-.collapsed .collapseText,
-.collapsed .section,
-.collapsed .searchText,
-.collapsed .kbd,
-.collapsed .themeSwitch {
-  display: none;
-}
-.collapsed .footButton.themeRailButton {
-  display: flex;
-}
-.collapsed .search {
-  justify-content: center;
-  width: 44px;
-  margin: 0 auto 6px;
-  padding: 0;
-}
-.collapsed .brand {
-  justify-content: center;
-  padding: 0;
-}
-.collapsed .link {
-  justify-content: center;
-  padding: 0;
-}
-/* the rounded, filled shape behind the current icon, instead of the left bar (which needs the wider rail) */
-.collapsed .active::before {
-  display: none;
-}
-.collapsed .active {
-  border-radius: 15px;
-  box-shadow: 0 10px 26px -14px rgba(122, 60, 255, 0.95);
-}
-.collapsed .group + .group {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--cm-line);
-}
-.collapsed .foot {
-  justify-items: center;
-  margin-left: 0;
-  margin-right: 0;
-}
-.collapsed .footText,
-.collapsed .userText,
-.collapsed .chevron {
-  display: none;
-}
-.collapsed .footButton {
-  justify-content: center;
-  width: 44px;
-  padding: 0;
-}
-.collapsed .user {
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-.collapsed .user:hover {
-  background: transparent;
-}
-.collapsed .avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
-}
-.collapsed .menu {
-  left: calc(100% + 22px);
-}
-.collapsed .collapse {
-  margin-left: auto;
-  margin-right: auto;
-  padding: 0;
-  width: 44px;
-}
-
-/* ---- desktop and wide tablets: the rail floats, with a little room around it ---- */
-@media (min-width: 961px) {
-  .sidebar {
-    top: 14px;
-    height: calc(100vh - 28px);
-    height: calc(100svh - 28px);
-    margin: 14px 0 14px 14px;
-    border-radius: 26px;
-    box-shadow: var(--d-sidebar-shadow), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
-  }
-}
-
-/* ---- phones and small tablets: the menu slides in over the page, always with its labels ---- */
+/* ------------------------------------------------------------------ phones and small tablets: a drawer */
 @media (max-width: 960px) {
   .sidebar,
   .collapsed {
     position: fixed;
     top: 0;
     left: 0;
-    width: min(300px, 86vw);
-    border-radius: 0;
-    box-shadow: none;
+    height: 100vh;
+    height: 100svh;
+    padding: 12px 0;
+    background:
+      radial-gradient(420px 420px at 0% 0%, rgb(var(--acc-hi-rgb) / 0.3), transparent 70%),
+      var(--cm-void);
     transform: translateX(-104%);
-    transition: transform 0.45s var(--cm-ease), box-shadow 0.45s ease;
+    transition: transform 0.4s var(--cm-ease), box-shadow 0.4s ease;
   }
-  /* the shadow only while the menu is open; when it is tucked away off-screen it must not leak onto the page */
+  /* the shadow only while the menu is open; tucked away off-screen it must not leak onto the page */
   .drawerOpen {
     transform: none;
-    box-shadow: var(--d-sidebar-shadow);
+    box-shadow: 30px 0 80px -30px rgba(0, 0, 0, 0.6);
   }
-  .collapsed .wordmark,
-  .collapsed .linkText,
-  .collapsed .section {
-    display: revert;
+  .collapsed .panel {
+    display: flex;
   }
-  .collapsed .link {
-    justify-content: flex-start;
-    padding: 0 13px;
-  }
-  .collapsed .active::before {
-    display: block;
-  }
-  .collapsed .active {
-    border-radius: 14px;
-    box-shadow: none;
-  }
-  .collapsed .brand {
-    justify-content: flex-start;
-    padding: 0 22px;
-  }
-  .collapse {
+  .collapsed .railButton.railOnly,
+  .railNav {
     display: none;
   }
-  .collapsed .foot {
-    justify-items: stretch;
-    margin: 0 14px 16px;
+  .panel {
+    width: min(252px, calc(86vw - 72px));
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px 0 0 20px;
   }
-  .collapsed .footText {
-    display: inline;
-  }
-  .collapsed .searchText {
-    display: revert;
-  }
-  .kbd,
-  .collapsed .kbd {
+  .collapse,
+  .kbd {
     display: none;
   }
-  .collapsed .search {
-    justify-content: flex-start;
-    width: auto;
-    margin: 0 14px 6px;
-    padding: 0 10px 0 12px;
-  }
-  .collapsed .themeSwitch {
-    display: grid;
-  }
-  .collapsed .footButton.themeRailButton {
-    display: none;
-  }
-  .collapsed .userText {
-    display: grid;
-  }
-  .collapsed .chevron {
-    display: block;
-  }
-  .collapsed .footButton,
-  .collapsed .user {
-    justify-content: flex-start;
-    width: 100%;
-  }
-  .collapsed .footButton {
-    padding: 0 13px;
-  }
-  .collapsed .user {
-    height: auto;
-    padding: 5px 10px 5px 5px;
-    border: 1px solid var(--cm-line);
-    background: var(--d-fill-1);
-  }
-  .collapsed .avatar {
-    width: 34px;
-    height: 34px;
-  }
-  .foot {
-    margin-bottom: 16px;
-  }
-  .menu,
-  .collapsed .menu {
+  .menu {
     bottom: calc(100% + 8px);
     left: 0;
-    right: 0;
-    width: auto;
-  }
-  .chevron {
-    transform: none;
-  }
-  .flip {
-    transform: rotate(180deg);
   }
   .railTip {
     display: none !important;
@@ -668,7 +496,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sidebar,
-  .link {
+  .link,
+  .railButton {
     transition: none;
   }
   .railTip,

@@ -28,7 +28,7 @@
 .filterOn,
 .filterOn:hover {
   border-color: transparent;
-  background: linear-gradient(100deg, #4d8bff 0%, #8b5cf6 60%, #b45cff 100%);
+  background: linear-gradient(100deg, #4d8bff 0%, var(--acc-500) 60%, #b45cff 100%);
   color: #fff;
 }
 
@@ -36,7 +36,7 @@
   max-width: 860px;
   padding: 10px 28px 22px;
   border: 1px solid var(--cm-line);
-  border-radius: 24px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow);
 }
@@ -97,6 +97,6 @@
 @media (max-width: 620px) {
   .card {
     padding: 6px 16px 18px;
-    border-radius: 20px;
+    border-radius: 16px;
   }
 }

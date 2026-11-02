@@ -13,14 +13,14 @@
   gap: clamp(18px, 3vw, 34px);
   padding: 22px clamp(18px, 3vw, 34px) 22px clamp(28px, 4vw, 52px);
   border: 1px solid var(--cm-line);
-  border-radius: 28px;
+  border-radius: 16px;
   background:
     radial-gradient(60% 140% at 8% 50%, var(--d-shell-glow-1), transparent 70%),
     var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
 .hero .heroLogo {
-  --size: 128px;
+  --size: 96px;
 
   flex: none;
 }
@@ -31,21 +31,21 @@
 .eyebrow {
   color: var(--cm-ink-faint);
   font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.3em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .title {
   margin-top: 8px;
   font-family: var(--cm-font-display);
   font-weight: var(--cm-display-weight, 400);
-  font-size: clamp(1.9rem, 3.4vw, 3rem);
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
   line-height: 1.06;
   letter-spacing: -0.012em;
   text-wrap: balance;
 }
 .name {
-  background: linear-gradient(100deg, #4d8bff 0%, #8b5cf6 55%, #d05cff 100%);
+  background: linear-gradient(100deg, #4d8bff 0%, var(--acc-500) 55%, #d05cff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -73,7 +73,7 @@
   height: 100%;
   padding: 18px 18px;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
   color: inherit;
@@ -83,7 +83,7 @@
 .stat:hover {
   transform: translateY(-3px);
   border-color: var(--cm-line-strong);
-  box-shadow: 0 26px 60px -34px rgba(122, 60, 255, 0.7);
+  box-shadow: 0 26px 60px -34px rgb(var(--acc-rgb) / 0.7);
 }
 .stat:focus-visible {
   outline: 2px solid var(--cm-violet-hi);
@@ -106,12 +106,12 @@
 .statLabel {
   color: var(--cm-ink-dim);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .statValue {
   min-height: 2rem;
   font-size: 1.7rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
 }
 .statHint {
@@ -145,7 +145,7 @@
 .card {
   padding: 24px 26px;
   border: 1px solid var(--cm-line);
-  border-radius: 24px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow);
 }
@@ -157,7 +157,7 @@
 }
 .cardTitle {
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .cardSub {
   margin-top: 4px;
@@ -171,7 +171,7 @@
   background: transparent;
   color: var(--cm-violet-hi);
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -198,13 +198,13 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #4d8bff, #8b5cf6);
+  background: linear-gradient(90deg, #4d8bff, var(--acc-500));
   transition: width 0.7s var(--cm-ease);
 }
 .progressText {
   color: var(--cm-ink-dim);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .steps {
@@ -237,7 +237,7 @@
   border-radius: 50%;
   color: var(--cm-ink-dim);
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .stepNext .marker {
   border-color: var(--cm-violet-hi);
@@ -254,7 +254,7 @@
 }
 .stepTitle {
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .stepDone .stepTitle {
   color: var(--cm-ink-dim);
@@ -274,7 +274,7 @@
   margin-top: 4px;
   color: var(--d-warn-fg);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .cta {
   flex: none;
@@ -285,7 +285,7 @@
   box-shadow: var(--d-btn2-shadow);
   color: var(--cm-ink);
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
   transition: transform 0.3s var(--cm-ease), border-color 0.2s ease;
@@ -297,7 +297,7 @@
 .ctaNext {
   border-color: transparent;
   background: linear-gradient(135deg, #3a6bff, #8b3cff);
-  box-shadow: 0 12px 30px -12px rgba(122, 60, 255, 0.85);
+  box-shadow: 0 12px 30px -12px rgb(var(--acc-rgb) / 0.85);
   color: #fff;
 }
 .cta:focus-visible {
@@ -323,7 +323,7 @@
   background: var(--d-fill-1);
   color: var(--cm-ink);
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   transition: background 0.25s ease, border-color 0.25s ease, transform 0.35s var(--cm-ease);
 }
@@ -481,4 +481,8 @@
   .bar span {
     transition: none;
   }
+}
+/* the numbers read on their own, without an icon tile beside them (as in the glass design) */
+.statTile {
+  display: none;
 }

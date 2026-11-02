@@ -18,7 +18,7 @@
   justify-self: start;
   color: var(--cm-ink-dim);
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .back:hover {
@@ -41,7 +41,7 @@
 }
 .title {
   font-family: var(--cm-font-display);
-  font-size: clamp(2.2rem, 4vw, 2.9rem);
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
   font-weight: var(--cm-display-weight, 400);
   line-height: 1;
 }
@@ -62,7 +62,7 @@
   background: var(--d-warn-bg);
   color: var(--d-warn-fg-2);
   font-size: 0.76rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -89,7 +89,7 @@
   min-width: 0;
   padding: 22px 24px;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
 }
@@ -112,13 +112,13 @@
 }
 .tileAi {
   border-color: transparent;
-  background: linear-gradient(135deg, #4d8bff, #8b5cf6 55%, #d05cff);
-  box-shadow: 0 12px 26px -12px rgba(139, 92, 246, 0.9);
+  background: linear-gradient(135deg, #4d8bff, var(--acc-500) 55%, #d05cff);
+  box-shadow: 0 12px 26px -12px rgb(var(--acc-rgb) / 0.9);
   color: #fff;
 }
 .cardTitle {
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .cardSub {
   margin-top: 2px;
@@ -136,7 +136,7 @@
   margin-top: 8px;
   color: var(--cm-ink-dim);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .input {
   width: 100%;
@@ -161,7 +161,7 @@
   opacity: 0.6;
 }
 input.input {
-  font-weight: 700;
+  font-weight: 600;
 }
 .content {
   min-height: 420px;
@@ -231,7 +231,7 @@ input.input {
   gap: 8px;
 }
 .versionNo {
-  font-weight: 800;
+  font-weight: 700;
 }
 .versionMeta {
   color: var(--cm-ink-faint);
@@ -243,7 +243,7 @@ input.input {
   background: var(--d-fill-2);
   color: var(--cm-ink-dim);
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 .reason_ai_generated,
@@ -272,7 +272,7 @@ input.input {
   color: var(--d-link);
   font: inherit;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .restore:hover {
@@ -287,7 +287,7 @@ input.input {
   gap: 5px;
   color: var(--cm-violet-hi);
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* ------------------------------------------------------------------ Story Information */
@@ -312,7 +312,7 @@ input.input {
 .infoRow dd {
   margin: 0;
   min-width: 0;
-  font-weight: 700;
+  font-weight: 600;
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -348,7 +348,7 @@ input.input {
   color: var(--cm-ink-dim);
   font: inherit;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .suggestion:hover:not(:disabled) {
@@ -389,7 +389,7 @@ input.input {
   background: var(--d-accent-fill);
   color: var(--cm-ink-dim);
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .dots {
   display: inline-flex;
@@ -400,7 +400,7 @@ input.input {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #8b5cf6;
+  background: var(--acc-500);
   animation: dot 1.2s ease-in-out infinite;
 }
 .dots span:nth-child(2) {
@@ -415,7 +415,7 @@ input.input {
   margin-top: 10px;
   padding: 16px 18px;
   border: 1.5px solid var(--cm-violet-hi);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--d-fill-1);
   animation: rise 0.35s var(--cm-ease) both;
 }
@@ -428,15 +428,15 @@ input.input {
 .previewBadge {
   padding: 3px 9px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #4d8bff, #8b5cf6);
+  background: linear-gradient(135deg, #4d8bff, var(--acc-500));
   color: #fff;
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .previewTitle {
-  font-weight: 800;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 .previewBody {
@@ -473,7 +473,7 @@ input.input {
   background: var(--d-warn-bg);
   color: var(--d-warn-fg-2);
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .modalPreview {
   display: grid;
@@ -530,7 +530,7 @@ input.input {
   }
   .card {
     padding: 18px 16px;
-    border-radius: 20px;
+    border-radius: 16px;
   }
   .content {
     min-height: 320px;

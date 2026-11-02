@@ -142,7 +142,8 @@ function Shell() {
     <div className="cm-scope cinemor-app">
       {/* Comes BEFORE the particle canvas, so the particles float over it. */}
       {auth ? <AuthBackdrop /> : <HeroBackground dim={!home} />}
-      <ParticleField logoSrc={logoUrl} stageRef={stageRef} stageActive={home} />
+      {/* the drifting particles belong to the landing page; the account pages keep a calm backdrop */}
+      {!auth && <ParticleField logoSrc={logoUrl} stageRef={stageRef} stageActive={home} />}
       {!auth && <Navbar />}
       <main className={styles.main}>{page}</main>
     </div>

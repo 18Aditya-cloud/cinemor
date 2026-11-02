@@ -5,12 +5,12 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 42px;
-  padding: 0 18px;
+  height: 40px;
+  padding: 0 16px;
   border: 1px solid transparent;
-  border-radius: 12px;
-  font-size: 0.92rem;
-  font-weight: 700;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   overflow: hidden;
@@ -32,10 +32,10 @@
 
 .primary {
   color: #fff;
-  background: linear-gradient(100deg, #2f6bff 0%, #7a3cff 62%, #9a3cff 100%);
+  background: linear-gradient(135deg, var(--acc-600) 0%, var(--acc-end) 100%);
   box-shadow:
-    0 10px 30px -10px rgba(122, 60, 255, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    0 10px 24px -12px rgb(var(--acc-rgb) / 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 /* a band of light that sweeps across on hover */
 .primary::after {
@@ -52,8 +52,8 @@
 .primary:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow:
-    0 14px 40px -8px rgba(140, 80, 255, 0.95),
-    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+    0 14px 30px -10px rgb(var(--acc-rgb) / 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 .primary:hover:not(:disabled)::after {
   animation: sweep 0.8s var(--cm-ease) forwards;
@@ -69,7 +69,7 @@
   transform: translateY(-1px);
   border-color: var(--d-btn2-hover-border);
   background: var(--d-btn2-hover-bg);
-  box-shadow: 0 10px 26px -12px rgba(122, 60, 255, 0.7);
+  box-shadow: 0 10px 24px -14px rgb(var(--acc-rgb) / 0.6);
 }
 
 .danger {
@@ -85,7 +85,7 @@
 }
 
 .iconOnly {
-  width: 42px;
+  width: 40px;
   padding: 0;
 }
 

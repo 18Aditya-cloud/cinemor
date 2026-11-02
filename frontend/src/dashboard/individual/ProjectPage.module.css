@@ -3,7 +3,7 @@
 .card {
   min-width: 0;
   border: 1px solid var(--cm-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow);
 }
@@ -21,7 +21,7 @@
   min-height: 190px;
   margin-bottom: 18px;
   padding: 20px 22px 22px 28px;
-  border-radius: 24px;
+  border-radius: 16px;
   box-shadow: var(--d-card-shadow);
   color: #fff;
 }
@@ -36,14 +36,14 @@
 .bannerEyebrow {
   color: rgba(255, 255, 255, 0.82);
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .bannerTitle {
   margin-top: 6px;
   font-family: var(--cm-font-display);
-  font-size: clamp(2.4rem, 5vw, 3.6rem);
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
   font-weight: var(--cm-display-weight, 400);
   line-height: 0.98;
   overflow-wrap: anywhere;
@@ -85,14 +85,14 @@
   color: #5d5880;
   font: inherit;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .statusOption:hover:not(:disabled) {
   color: #16112c;
 }
 .statusOption:focus-visible {
-  outline: 2px solid #7a3cff;
+  outline: 2px solid var(--acc-600);
   outline-offset: 1px;
 }
 .statusOption:disabled {
@@ -102,7 +102,7 @@
 .statusOn:hover:not(:disabled) {
   background: #fff;
   color: #16112c;
-  box-shadow: 0 6px 16px -8px rgba(60, 36, 150, 0.55);
+  box-shadow: 0 6px 16px -8px rgb(var(--acc-deep-rgb) / 0.55);
 }
 .bannerButtons {
   position: relative;
@@ -125,7 +125,7 @@
   color: #16112c;
   font: inherit;
   font-size: 0.86rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   backdrop-filter: blur(10px);
 }
@@ -169,7 +169,7 @@
   gap: 14px;
   padding: 16px 18px;
   border: 1px solid var(--cm-line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
   color: var(--cm-ink);
@@ -239,7 +239,7 @@
 }
 .sectionTitle {
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 .modules {
@@ -259,7 +259,7 @@
   min-width: 0;
   padding: 18px 16px 16px;
   border: 1px solid var(--cm-line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--d-card-bg);
   box-shadow: var(--d-card-shadow-sm);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -295,7 +295,7 @@
 }
 .moduleTitle {
   font-size: 1.02rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .moduleText {
   min-height: 2.9em;
@@ -338,7 +338,7 @@
   min-width: 0;
   color: var(--cm-ink-dim);
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* ------------------------------------------------------------------ one-click and stories */
@@ -388,7 +388,7 @@
 .storyTitle {
   overflow: hidden;
   font-size: 0.98rem;
-  font-weight: 800;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -411,7 +411,7 @@
   color: var(--cm-ink);
   font: inherit;
   font-size: 0.84rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -430,7 +430,7 @@
 .cardTitle {
   margin-bottom: 14px;
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .track {
   position: relative;

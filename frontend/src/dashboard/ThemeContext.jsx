@@ -17,10 +17,29 @@ const read = () => {
   }
 };
 
-const ThemeContext = createContext({ theme: 'dark', toggle: () => {} });
+// The accent palette (the colour button at the bottom-right): remembered in "cm-accent"; violet is the default.
+export const ACCENTS = [
+  { id: 'violet', label: 'Violet', swatch: '#8b5cf6' },
+  { id: 'ocean', label: 'Ocean blue', swatch: '#3b82f6' },
+  { id: 'emerald', label: 'Emerald', swatch: '#10b981' },
+  { id: 'rose', label: 'Rose', swatch: '#ec4899' },
+  { id: 'sunset', label: 'Sunset', swatch: '#f97316' },
+];
+const ACCENT_KEY = 'cm-accent';
+const readAccent = () => {
+  try {
+    const saved = window.localStorage.getItem(ACCENT_KEY);
+    return ACCENTS.some((a) => a.id === saved) ? saved : 'violet';
+  } catch {
+    return 'violet';
+  }
+};
+
+const ThemeContext = createContext({ theme: 'dark', toggle: () => {}, accent: 'violet', setAccent: () => {} });
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(read);
+  const [accent, setAccentState] = useState(readAccent);
   const reduced = usePrefersReducedMotion();
   const fadeTimer = useRef(0);
 
@@ -28,11 +47,17 @@ export function ThemeProvider({ children }) {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (accent === 'violet') delete root.dataset.accent;
+    else root.dataset.accent = accent;
+  }, [accent]);
   useLayoutEffect(
     () => () => {
       clearTimeout(fadeTimer.current);
-      document.documentElement.classList.remove('cm-theme-fade');
+      document.documentElement.classList.remove('cm-theme-fade', 'cm-accent-fade');
       delete document.documentElement.dataset.theme;
+      delete document.documentElement.dataset.accent;
     },
     [],
   );
@@ -56,7 +81,25 @@ export function ThemeProvider({ children }) {
     });
   }, [reduced]);
 
-  const value = useMemo(() => ({ theme, toggle }), [theme, toggle]);
+  const setAccent = useCallback(
+    (next) => {
+      if (!reduced) {
+        const root = document.documentElement;
+        root.classList.add('cm-accent-fade');
+        clearTimeout(fadeTimer.current);
+        fadeTimer.current = setTimeout(() => root.classList.remove('cm-accent-fade'), 650);
+      }
+      setAccentState(next);
+      try {
+        window.localStorage.setItem(ACCENT_KEY, next);
+      } catch {
+        /* the choice lasts until the page is closed */
+      }
+    },
+    [reduced],
+  );
+
+  const value = useMemo(() => ({ theme, toggle, accent, setAccent }), [theme, toggle, accent, setAccent]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
