@@ -1,23 +1,29 @@
+
 import re
 import uuid
 from pathlib import Path
 
+from app.services.storage import get_storage
+from app.services.storage.local_storage import LocalStorage
+
 
 class SceneSketchStorage:
-    """Store generated scene-sketch images."""
+    """Store generated and uploaded scene-sketch images."""
 
     MAX_FILE_SIZE = 15 * 1024 * 1024
     ALLOWED_EXTENSIONS = {".png", ".jpg", ".webp"}
+    PREFIX = "scene-sketches"
 
     def __init__(self, storage_dir: str | None = None) -> None:
+        self.backend = get_storage()
+
         if storage_dir:
             self.storage_dir = Path(storage_dir).resolve()
+        elif isinstance(self.backend, LocalStorage):
+            self.storage_dir = self.backend.root / self.PREFIX
         else:
-            self.storage_dir = (
-                Path(__file__).resolve().parents[2]
-                / "storage"
-                / "scene-sketches"
-            )
+            # Compatibility for existing code that expects storage_dir.
+            self.storage_dir = self.backend.root / self.PREFIX
 
         self.storage_dir.mkdir(parents=True, exist_ok=True)
 
@@ -25,6 +31,17 @@ class SceneSketchStorage:
     def _safe_segment(value: str) -> str:
         value = re.sub(r"[^a-zA-Z0-9_-]", "_", value)
         return value[:80] or "unknown"
+
+    def _object_key(self, storage_key: str) -> str:
+        normalized = storage_key.replace("\\", "/").strip("/")
+        parts = normalized.split("/")
+
+        if not normalized or any(
+            part in {"", ".", ".."} for part in parts
+        ):
+            raise ValueError("Invalid storage key.")
+
+        return f"{self.PREFIX}/{normalized}"
 
     def save_bytes(
         self,
@@ -36,46 +53,59 @@ class SceneSketchStorage:
         sketch_number: int,
         version: int,
         extension: str,
-    ) -> tuple[str, str]:
+    ) -> tuple[str | None, str]:
         if not image_bytes:
             raise ValueError("Image content cannot be empty.")
 
         if len(image_bytes) > self.MAX_FILE_SIZE:
             raise ValueError("Image size exceeds the 15 MB limit.")
 
+        extension = extension.lower()
         if extension not in self.ALLOWED_EXTENSIONS:
             raise ValueError("Unsupported image extension.")
 
         directory = (
-            self.storage_dir
-            / str(project_id)
+            Path(str(project_id))
             / str(story_id)
             / str(scene_id)
             / self._safe_segment(
                 f"sketch-{sketch_number}-v{version}"
             )
         )
-        directory.mkdir(parents=True, exist_ok=True)
 
         filename = f"{uuid.uuid4().hex}{extension}"
-        destination = directory / filename
-        destination.write_bytes(image_bytes)
+        storage_key = (directory / filename).as_posix()
 
-        storage_key = destination.relative_to(
-            self.storage_dir
-        ).as_posix()
+        content_type = {
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".webp": "image/webp",
+        }[extension]
 
-        return str(destination), storage_key
+        object_key = self._object_key(storage_key)
+
+        self.backend.save(
+            object_key,
+            image_bytes,
+            content_type=content_type,
+        )
+
+        local_path = None
+        if isinstance(self.backend, LocalStorage):
+            local_path = str(self.backend.get_local_path(object_key))
+
+        return local_path, storage_key
+
+    def read_bytes(self, storage_key: str) -> bytes:
+        return self.backend.read(self._object_key(storage_key))
+
+    def get_local_path(self, storage_key: str) -> Path:
+        return self.backend.get_local_path(
+            self._object_key(storage_key)
+        )
+
+    def exists(self, storage_key: str) -> bool:
+        return self.backend.exists(self._object_key(storage_key))
 
     def delete_file(self, storage_key: str) -> bool:
-        root = self.storage_dir.resolve()
-        candidate = (root / storage_key).resolve()
-
-        if candidate == root or root not in candidate.parents:
-            raise ValueError("Invalid storage key.")
-
-        if not candidate.is_file():
-            return False
-
-        candidate.unlink()
-        return True
+        return self.backend.delete(self._object_key(storage_key))

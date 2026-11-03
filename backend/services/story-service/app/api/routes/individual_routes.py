@@ -2270,17 +2270,19 @@ def preview_character_master_image(
         raise HTTPException(404, "Image not found.")
 
     storage = CharacterMasterImageStorage()
-    root = storage.storage_dir.resolve()
-    path = (root / image.storage_key).resolve()
+    try:
+        image_bytes = storage.read_bytes(image.storage_key)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "Stored image file not found.") from exc
 
-    if root not in path.parents or not path.is_file():
-        raise HTTPException(404, "Stored image file not found.")
-
-    return FileResponse(
-        path=path,
+    return Response(
+        content=image_bytes,
         media_type=image.mime_type or "image/png",
-        filename=path.name,
-        content_disposition_type="inline",
+        headers={
+            "Content-Disposition": (
+                f'inline; filename="character-{character_id}-master-image"'
+            )
+        },
     )
 
 
@@ -2315,17 +2317,20 @@ def download_character_master_image(
         raise HTTPException(404, "Image not found.")
 
     storage = CharacterMasterImageStorage()
-    root = storage.storage_dir.resolve()
-    path = (root / image.storage_key).resolve()
+    try:
+        image_bytes = storage.read_bytes(image.storage_key)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "Stored image file not found.") from exc
 
-    if root not in path.parents or not path.is_file():
-        raise HTTPException(404, "Stored image file not found.")
-
-    return FileResponse(
-        path=path,
+    filename = (
+        f"{image.character_name}_{image.image_type}_v{image.version}.png"
+    )
+    return Response(
+        content=image_bytes,
         media_type=image.mime_type or "image/png",
-        filename=f"{image.character_name}_{image.image_type}_v{image.version}.png",
-        content_disposition_type="attachment",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"'
+        },
     )
 
 
@@ -2668,17 +2673,19 @@ def preview_location_master_image(
         raise HTTPException(404, "Image not found.")
 
     storage = LocationMasterImageStorage()
-    root = storage.storage_dir.resolve()
-    path = (root / image.storage_key).resolve()
+    try:
+        image_bytes = storage.read_bytes(image.storage_key)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "Stored image file not found.") from exc
 
-    if root not in path.parents or not path.is_file():
-        raise HTTPException(404, "Stored image file not found.")
-
-    return FileResponse(
-        path=path,
+    return Response(
+        content=image_bytes,
         media_type=image.mime_type or "image/png",
-        filename=path.name,
-        content_disposition_type="inline",
+        headers={
+            "Content-Disposition": (
+                f'inline; filename="location-{location_id}-master-image"'
+            )
+        },
     )
 
 
@@ -2713,22 +2720,23 @@ def download_location_master_image(
         raise HTTPException(404, "Image not found.")
 
     storage = LocationMasterImageStorage()
-    root = storage.storage_dir.resolve()
-    path = (root / image.storage_key).resolve()
-
-    if root not in path.parents or not path.is_file():
-        raise HTTPException(404, "Stored image file not found.")
+    try:
+        image_bytes = storage.read_bytes(image.storage_key)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "Stored image file not found.") from exc
 
     safe_name = "".join(
         char if char.isalnum() or char in "-_" else "_"
         for char in image.location_name
     )
+    filename = f"{safe_name}_{image.image_type}_v{image.version}.png"
 
-    return FileResponse(
-        path=path,
+    return Response(
+        content=image_bytes,
         media_type=image.mime_type or "image/png",
-        filename=f"{safe_name}_{image.image_type}_v{image.version}",
-        content_disposition_type="attachment",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"'
+        },
     )
 
 @router.get(
@@ -3035,15 +3043,16 @@ def preview_scene_sketch(
 
 
     storage = SceneSketchStorage()
-    root = storage.storage_dir.resolve()
-    file_path = (root / sketch.storage_key).resolve()
+    try:
+        image_bytes = storage.read_bytes(sketch.storage_key)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail="Sketch image file not found.",
+        ) from exc
 
-    if root not in file_path.parents or not file_path.is_file():
-        raise HTTPException(status_code=404, detail="Sketch image file not found.")
-
-
-    return FileResponse(
-        path=str(file_path),
+    return Response(
+        content=image_bytes,
         media_type=sketch.mime_type or "image/png",
         headers={
             "Content-Disposition": (
@@ -3095,19 +3104,21 @@ def download_scene_sketch(
         raise HTTPException(status_code=404, detail="Generated sketch not found.")
 
     storage = SceneSketchStorage()
-    root = storage.storage_dir.resolve()
-    file_path = (root / sketch.storage_key).resolve()
+    try:
+        image_bytes = storage.read_bytes(sketch.storage_key)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail="Sketch image file not found.",
+        ) from exc
 
-    if root not in file_path.parents or not file_path.is_file():
-        raise HTTPException(status_code=404, detail="Sketch image file not found.")
-
-    return FileResponse(
-        path=str(file_path),
+    filename = f"scene-{scene_id}-sketch-{sketch_id}.png"
+    return Response(
+        content=image_bytes,
         media_type=sketch.mime_type or "image/png",
-        filename=f"scene-{scene_id}-sketch-{sketch_id}.png",
-        headers={"Content-Disposition": (
-            f'attachment; filename="scene-{scene_id}-sketch-{sketch_id}.png"'
-        )},
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"'
+        },
     )
 
 def _run_video_generation_background(job_id: int) -> None:
@@ -3304,12 +3315,9 @@ def download_video_clip(
         )
 
     storage = SceneVideoStorage()
-    video_path = (storage.storage_dir / clip.storage_key).resolve()
-
-    if (
-        storage.storage_dir not in video_path.parents
-        or not video_path.is_file()
-    ):
+    try:
+        video_path = storage.resolve_path(clip.storage_key)
+    except (FileNotFoundError, ValueError):
         raise HTTPException(
             status_code=404,
             detail="The video file is missing from storage.",
@@ -3411,11 +3419,9 @@ def assemble_story_video(
                 detail=f"No generated clip found for scene {scene_id}",
             )
 
-        clip_path = (storage.storage_dir / clip.storage_key).resolve()
-        if (
-            storage.storage_dir.resolve() not in clip_path.parents
-            or not clip_path.is_file()
-        ):
+        try:
+            clip_path = storage.resolve_path(clip.storage_key)
+        except (FileNotFoundError, ValueError):
             raise HTTPException(
                 status_code=404,
                 detail=f"Video file missing for scene {scene_id}",
@@ -3432,7 +3438,11 @@ def assemble_story_video(
     except VideoAssemblyError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
-    job.output_storage_key = str(output_path.resolve())
+    # VideoAssemblyService uploads the assembled MP4 using its filename
+    # as the storage key. Keep the DB value relative and backend-independent.
+    job.output_storage_key = output_path.resolve().relative_to(
+        assembler.output_dir.resolve()
+    ).as_posix()
     job.status = "completed"
     db.commit()
 
@@ -3482,18 +3492,19 @@ def download_story_video(
             detail="Completed story video not found.",
         )
 
-    from pathlib import Path
+    from app.services.storage import get_storage
 
-    output_dir = VideoAssemblyService().output_dir.resolve()
-    stored_path = Path(job.output_storage_key)
+    try:
+        output_path = Path(
+            get_storage().get_local_path(job.output_storage_key)
+        )
+    except (FileNotFoundError, ValueError):
+        raise HTTPException(
+            status_code=404,
+            detail="Assembled MP4 file is missing.",
+        )
 
-    output_path = (
-        stored_path.resolve()
-        if stored_path.is_absolute()
-        else (output_dir / stored_path).resolve()
-    )
-
-    if output_dir not in output_path.parents or not output_path.is_file():
+    if not output_path.is_file():
         raise HTTPException(
             status_code=404,
             detail="Assembled MP4 file is missing.",

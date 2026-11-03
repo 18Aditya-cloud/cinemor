@@ -1,5 +1,3 @@
-from io import BytesIO
-
 from app.core.image_safety import inspect_image
 from sqlalchemy.orm import Session
 
@@ -13,7 +11,6 @@ from app.models.scene_sketch import SceneSketch
 from app.repositories.scene_sketch_repository import SceneSketchRepository
 from app.services.scene_sketch_storage import SceneSketchStorage
 import base64
-from pathlib import Path
 
 from app.models.scene_character import SceneCharacter
 from app.models.character_master_image import CharacterMasterImage
@@ -405,7 +402,7 @@ Generate the image only.
                 self.db.commit()
 
             raise
-    
+
     def upload(
         self,
         *,
@@ -482,20 +479,17 @@ Generate the image only.
             raise
 
         return record
-    
+
     @staticmethod
     def _image_to_data_url(
-        storage_dir: Path,
+        storage,
         storage_key: str,
         mime_type: str | None,
     ) -> str:
-        root = storage_dir.resolve()
-        image_path = (root / storage_key).resolve()
-
-        if root not in image_path.parents or not image_path.is_file():
-            raise ValueError("Master image file was not found in storage.")
-
-        image_bytes = image_path.read_bytes()
+        try:
+            image_bytes = storage.read_bytes(storage_key)
+        except FileNotFoundError as exc:
+            raise ValueError("Master image file was not found in storage.") from exc
 
         if len(image_bytes) > 15 * 1024 * 1024:
             raise ValueError("Master image exceeds the 15 MB limit.")
@@ -527,8 +521,6 @@ Generate the image only.
             .filter(SceneCharacter.scene_id == scene.id)
             .all()
         )
-
-        character_storage_dir = self.character_storage.storage_dir
 
         for scene_character in scene_characters:
             character = (
@@ -567,7 +559,7 @@ Generate the image only.
 
             references.append(
                 self._image_to_data_url(
-                    character_storage_dir,
+                    self.character_storage,
                     master_image.storage_key,
                     master_image.mime_type,
                 )
@@ -604,7 +596,7 @@ Generate the image only.
                 if location_image is not None and location_image.storage_key:
                     references.append(
                         self._image_to_data_url(
-                            self.location_storage.storage_dir,
+                            self.location_storage,
                             location_image.storage_key,
                             location_image.mime_type,
                         )

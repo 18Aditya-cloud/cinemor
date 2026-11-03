@@ -4,12 +4,15 @@ from fastapi import UploadFile
 
 from app.models.character_master_image import CharacterMasterImage
 from app.models.story_board import StoryBoard
+
 from app.repositories.character_master_image_repository import (
     CharacterMasterImageRepository,
 )
+
 from app.services.character_master_image_storage import (
     CharacterMasterImageStorage,
 )
+
 from app.services.character_master_image_service import (
     CharacterMasterImageService,
 )
@@ -40,6 +43,7 @@ class CharacterMasterImageUploadService:
         image_type: str,
         upload: UploadFile,
     ) -> CharacterMasterImage:
+
         if image_type not in self.ALLOWED_IMAGE_TYPES:
             raise ValueError(
                 "image_type must be canonical, reference_sheet, or user_upload."
@@ -53,12 +57,14 @@ class CharacterMasterImageUploadService:
             )
             .first()
         )
+
         if storyboard is None:
             raise ValueError("Storyboard not found for this story.")
 
         characters = (storyboard.storyboard_data or {}).get(
             "characters", []
         )
+
         character = next(
             (
                 item
@@ -68,13 +74,14 @@ class CharacterMasterImageUploadService:
             ),
             None,
         )
+
         if character is None:
             raise ValueError("Character not found in this storyboard.")
 
-        path = None
+        storage_key = None
 
         try:
-            path, storage_key, image_bytes = await self.storage.save_upload(
+            _, storage_key, image_bytes = await self.storage.save_upload(
                 upload=upload,
                 project_id=project_id,
                 story_id=story_id,
@@ -82,7 +89,9 @@ class CharacterMasterImageUploadService:
                 image_type=image_type,
             )
 
-            mime_type, _ = self.validator._validate_image(image_bytes)
+            mime_type, _ = self.validator._validate_image(
+                image_bytes
+            )
 
             if mime_type != upload.content_type:
                 raise ValueError(
@@ -135,17 +144,22 @@ class CharacterMasterImageUploadService:
             )
 
             self.repository.create(record)
+
             self.db.commit()
             self.db.refresh(record)
+
             return record
 
         except Exception:
             self.db.rollback()
-            if path:
+
+            # Remove the uploaded object from whichever backend
+            # was selected: local filesystem or GCS.
+            if storage_key:
                 try:
-                    path_obj = self.storage.storage_dir / path
-                    if path_obj.is_file():
-                        path_obj.unlink()
+                    self.storage.delete_file(storage_key)
                 except Exception:
+                    # Preserve the original exception.
                     pass
+
             raise

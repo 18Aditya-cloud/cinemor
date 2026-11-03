@@ -1,5 +1,8 @@
 from pathlib import Path
+import logging
+import tempfile
 
+from app.services.storage import get_storage
 from moviepy import VideoFileClip, concatenate_videoclips
 
 
@@ -11,12 +14,10 @@ class VideoAssemblyService:
     """Assemble generated scene clips into a final MP4 video."""
 
     def __init__(self):
-        self.output_dir = (
-            Path(__file__).resolve().parents[1]
-            / "storage"
-            / "assembled_videos"
-        )
-        self.output_dir.mkdir(parents=True, exist_ok=True)
+        # MoviePy/ffmpeg require a local output path. Keep this workspace
+        # temporary; the completed MP4 is uploaded to the configured backend.
+        self.output_dir = Path(tempfile.mkdtemp(prefix="cinemor-video-assembly-"))
+        self.storage = get_storage()
 
     def assemble(
         self,
@@ -39,24 +40,6 @@ class VideoAssemblyService:
         loudness; `trim_silence` also cuts the quiet start and end of each clip (speech). If that fails for any
         reason, the clips are joined the old way (moviepy, plain cuts).
         """
-        if clip_paths and Path(output_filename).name == output_filename and output_filename.lower().endswith(".mp4"):
-            from app.services import clip_joiner
-
-            try:
-                paths = [Path(path).resolve() for path in clip_paths]
-                if all(path.is_file() for path in paths):
-                    return clip_joiner.join(
-                        paths,
-                        self.output_dir / output_filename,
-                        size=resolution,
-                        fps=fps,
-                        crossfade=crossfade,
-                        trim_silence=trim_silence,
-                    )
-            except Exception:  # noqa: BLE001 - fall back to the plain join below
-                import logging
-
-                logging.getLogger(__name__).warning("Smooth join failed; joining with plain cuts", exc_info=True)
         if not clip_paths:
             raise VideoAssemblyError("No scene clips were provided.")
 
@@ -80,6 +63,28 @@ class VideoAssemblyService:
             raise VideoAssemblyError(
                 f"Scene clip files were not found: {missing}"
             )
+
+        # Prefer the existing ffmpeg joiner. It retains the established
+        # crossfade/normalization behavior. If it fails, use MoviePy below.
+        if Path(output_filename).name == output_filename:
+            try:
+                from app.services import clip_joiner
+
+                smooth_output = clip_joiner.join(
+                    paths,
+                    self.output_dir / output_filename,
+                    size=resolution,
+                    fps=fps,
+                    crossfade=crossfade,
+                    trim_silence=trim_silence,
+                )
+                if smooth_output.is_file() and smooth_output.stat().st_size > 0:
+                    self.storage.save(output_filename, smooth_output.read_bytes())
+                    return smooth_output
+            except Exception:  # noqa: BLE001 - fall back to the plain join below
+                logging.getLogger(__name__).warning(
+                    "Smooth join failed; joining with plain cuts", exc_info=True
+                )
 
         clips = []
         final_clip = None
@@ -121,6 +126,10 @@ class VideoAssemblyService:
                     "The final video was not created successfully."
                 )
 
+            # Preserve the filename as the storage key. VideoGenerationService
+            # persists output_path relative to output_dir, so this keeps the
+            # existing database key format unchanged.
+            self.storage.save(output_filename, output_path.read_bytes())
             return output_path
 
         except VideoAssemblyError:

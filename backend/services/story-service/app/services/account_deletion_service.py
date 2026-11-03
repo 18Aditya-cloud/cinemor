@@ -24,7 +24,6 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
-import shutil
 import time
 from pathlib import Path
 
@@ -54,15 +53,14 @@ from app.models.video_generation_job import VideoGenerationJob
 from app.services.character_master_image_storage import CharacterMasterImageStorage
 from app.services.email_service import send_email_background
 from app.services.location_master_image_storage import LocationMasterImageStorage
-from app.services.quick_create_service import STORAGE as QUICK_STORAGE
 from app.services.scene_sketch_storage import SceneSketchStorage
 from app.services.scene_video_storage import SceneVideoStorage
+from app.services.storage import get_storage
 
 logger = logging.getLogger(__name__)
 
 CONFIRM_WORD = "DELETE"
 CODE_WINDOW = 15 * 60  # seconds; a code is good for this window and the one before it
-STORAGE_ROOT = Path(__file__).resolve().parents[2] / "storage"
 
 
 class AccountDeletionError(Exception):
@@ -198,24 +196,67 @@ class AccountDeletionService:
         raise AccountDeletionError("Enter your password, or the code we emailed you.", 422)
 
     # ============================================================ deleting
-    def _files_of_projects(self, project_ids: list[int]) -> tuple[list[tuple[Path, str]], list[str], list[Path]]:
-        """Stored files of these individual projects: (root, key) pairs, film paths, and folders."""
+    def _files_of_projects(self, project_ids: list[int]) -> tuple[list[str], list[str]]:
+        """Return configured-storage object keys and assembled-film keys."""
         if not project_ids:
-            return [], [], []
-        story_ids = [sid for (sid,) in self.db.query(Story.id).filter(Story.individual_project_id.in_(project_ids)).all()]
-        board_ids = [bid for (bid,) in self.db.query(StoryBoard.id).filter(StoryBoard.story_id.in_(story_ids)).all()] if story_ids else []
-        files: list[tuple[Path, str]] = []
+            return [], []
+
+        story_ids = [
+            sid for (sid,) in self.db.query(Story.id)
+            .filter(Story.individual_project_id.in_(project_ids)).all()
+        ]
+        board_ids = [
+            bid for (bid,) in self.db.query(StoryBoard.id)
+            .filter(StoryBoard.story_id.in_(story_ids)).all()
+        ] if story_ids else []
+
+        object_keys: list[str] = []
         if board_ids:
-            files += [(CharacterMasterImageStorage().storage_dir, k) for (k,) in self.db.query(CharacterMasterImage.storage_key).filter(CharacterMasterImage.story_board_id.in_(board_ids)).all()]
-            files += [(LocationMasterImageStorage().storage_dir, k) for (k,) in self.db.query(LocationMasterImage.storage_key).filter(LocationMasterImage.story_board_id.in_(board_ids)).all()]
-            scene_ids = [sid for (sid,) in self.db.query(Scene.id).filter(Scene.story_board_id.in_(board_ids)).all()]
+            object_keys += [
+                f"character-master-images/{key}"
+                for (key,) in self.db.query(CharacterMasterImage.storage_key)
+                .filter(CharacterMasterImage.story_board_id.in_(board_ids)).all()
+                if key
+            ]
+            object_keys += [
+                f"location-master-images/{key}"
+                for (key,) in self.db.query(LocationMasterImage.storage_key)
+                .filter(LocationMasterImage.story_board_id.in_(board_ids)).all()
+                if key
+            ]
+            scene_ids = [
+                sid for (sid,) in self.db.query(Scene.id)
+                .filter(Scene.story_board_id.in_(board_ids)).all()
+            ]
             if scene_ids:
-                files += [(SceneSketchStorage().storage_dir, k) for (k,) in self.db.query(SceneSketch.storage_key).filter(SceneSketch.scene_id.in_(scene_ids)).all()]
-                files += [(SceneVideoStorage().storage_dir, k) for (k,) in self.db.query(SceneVideoClip.storage_key).filter(SceneVideoClip.scene_id.in_(scene_ids)).all()]
-        films = [k for (k,) in self.db.query(VideoGenerationJob.output_storage_key).filter(VideoGenerationJob.story_id.in_(story_ids)).all()] if story_ids else []
-        video_root = SceneVideoStorage().storage_dir
-        folders = [video_root / f"project_{pid}" for pid in project_ids]
-        return [(r, k) for r, k in files if k], [f for f in films if f], folders
+                object_keys += [
+                    f"scene-sketches/{key}"
+                    for (key,) in self.db.query(SceneSketch.storage_key)
+                    .filter(SceneSketch.scene_id.in_(scene_ids)).all()
+                    if key
+                ]
+                clip_keys = [
+                    key for (key,) in self.db.query(SceneVideoClip.storage_key)
+                    .filter(SceneVideoClip.scene_id.in_(scene_ids)).all()
+                    if key
+                ]
+                for key in clip_keys:
+                    clean = str(key).replace("\\", "/").lstrip("/")
+                    object_keys.append(f"scene-videos/{clean}")
+                    # Video generation stores a continuation frame beside each clip.
+                    stem, dot, _ext = clean.rpartition(".")
+                    if dot:
+                        object_keys.append(f"scene-videos/{stem}_last_frame.png")
+
+        film_keys = [
+            f"assembled-videos/{key}"
+            for (key,) in self.db.query(VideoGenerationJob.output_storage_key)
+            .filter(VideoGenerationJob.story_id.in_(story_ids)).all()
+            if key
+        ] if story_ids else []
+
+        # De-duplicate keys because multiple rows can refer to the same stored asset.
+        return list(dict.fromkeys(object_keys)), list(dict.fromkeys(film_keys))
 
     def delete(self, user: User, *, confirm: str, password: str | None = None, code: str | None = None) -> dict:
         kind = self.kind_of(user)
@@ -253,7 +294,7 @@ class AccountDeletionService:
         if running:
             raise AccountDeletionError("A film is being made right now. Wait until it has finished, then delete the account.", 409)
 
-        files, films, folders = self._files_of_projects(project_ids)
+        files, films = self._files_of_projects(project_ids)
         quick = [
             k
             for row in self.db.query(QuickCreation.storage_key, QuickCreation.source_key).filter(QuickCreation.user_id.in_(user_ids)).all()
@@ -282,15 +323,12 @@ class AccountDeletionService:
             logger.exception("Account deletion failed for user %s", user.id)
             raise AccountDeletionError("The account could not be deleted. Nothing was changed; please try again.", 500) from None
 
-        # files, after the database (best effort)
-        for root, key in files:
-            _remove(root, key)
-        for key in films:
-            _remove(STORAGE_ROOT, key)
-        for folder in folders:
-            _remove_folder(folder)
+        # Files are deleted after the database commit (best effort).
+        storage = get_storage()
+        for key in files + films:
+            _remove_object(storage, key)
         for key in quick:
-            _remove(QUICK_STORAGE, key)
+            _remove_object(storage, f"quick-create/{key}")
 
         send_email_background(
             to_email=owner_email,
@@ -315,25 +353,18 @@ class AccountDeletionService:
         return {"deleted": True, "accounts": len(user_ids), "organization": org_name}
 
 
-def _remove(root: Path, key: str | None) -> None:
-    """Delete a stored file, only inside its storage folder."""
-    if not key:
+
+def _remove_object(storage, object_key: str | None) -> None:
+    """Delete one namespaced object without relying on a local filesystem."""
+    if not object_key:
+        return
+    clean = str(object_key).replace("\\", "/").lstrip("/")
+    if not clean or any(part in {"", ".", ".."} for part in clean.split("/")):
+        logger.warning("Skipping unsafe storage key during account deletion: %r", object_key)
         return
     try:
-        root = root.resolve()
-        path = Path(key) if Path(key).is_absolute() else root / key
-        path = path.resolve()
-        if (root in path.parents or STORAGE_ROOT.resolve() in path.parents) and path.is_file():
-            path.unlink()
-    except OSError:
+        storage.delete(clean)
+    except FileNotFoundError:
         pass
-
-
-def _remove_folder(folder: Path) -> None:
-    try:
-        root = STORAGE_ROOT.resolve()
-        folder = folder.resolve()
-        if root in folder.parents and folder.is_dir():
-            shutil.rmtree(folder, ignore_errors=True)
-    except OSError:
-        pass
+    except Exception:
+        logger.exception("Could not delete stored object %s during account deletion", clean)

@@ -424,7 +424,8 @@ class ShortVideoMaker:
         """
         from app.services import clip_joiner
         from app.services.job_runner import heartbeat
-        from app.services.quick_create_service import STORAGE, QuickCreateError
+        from app.services.quick_create_service import QuickCreateError
+        from app.services.storage import get_storage
 
         item = self._item(item_id)
         if item is None or item.status != "working":
@@ -433,7 +434,9 @@ class ShortVideoMaker:
         cfg = item.settings or {}
         seconds, ratio, style = int(cfg.get("seconds") or 15), cfg.get("aspect_ratio") or "9:16", cfg.get("style") or "auto"
         language, sound = cfg.get("language") or "English", bool(cfg.get("sound", True))
+        workspace = Path(tempfile.mkdtemp(prefix=f"cinemor-short-video-{item_id}-"))
         try:
+            storage = get_storage()
             client = OpenRouterVideoClient()
             try:
                 info = await client.get_model(VIDEO_MODEL)
@@ -482,7 +485,10 @@ class ShortVideoMaker:
                 data, mime = await self._draw(self._frame_prompt(plan, shot, ratio), ratio, reference, cfg.get("image_resolution") or "1K")
                 ext = ".jpg" if "jpeg" in mime else ".webp" if "webp" in mime else ".png"
                 key = self.service._save(item.user_id, data, ext)
-                frames[shot["no"]] = (STORAGE / key, mime)
+                frame_path = self.service.path_of(key)
+                if frame_path is None:
+                    raise QuickCreateError("A generated frame could not be read from storage.")
+                frames[shot["no"]] = (frame_path, mime)
                 self._set_shot(item, shot["no"], frame_status="done", frame_key=key, frame_mime=mime)
                 if not reference:
                     reference = [f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"]
@@ -510,6 +516,7 @@ class ShortVideoMaker:
                         client, item, now, frame, mime,
                         prompt=self._clip_prompt(plan, now, total, language, sound),
                         ratio=aspect, resolution=resolution, sound=sound, seed=seed, beat=beat,
+                        workspace=workspace,
                     )
                     return clip
 
@@ -527,7 +534,7 @@ class ShortVideoMaker:
             self._update(item, stage="joining")
             size = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (720, 720)}.get(ratio, (1280, 720))
             key = f"{item.user_id}/{uuid.uuid4().hex}.mp4"
-            target = STORAGE / key
+            target = workspace / "final.mp4"
             try:
                 await asyncio.to_thread(clip_joiner.join, clips, target, size=size, crossfade=0.2, trim_lead=True)
             except Exception:  # noqa: BLE001 - plain join as a fallback
@@ -536,15 +543,14 @@ class ShortVideoMaker:
                 final = clips[0] if len(clips) == 1 else await asyncio.to_thread(
                     VideoAssemblyService().assemble, list(clips), f"short-{item.id}-{uuid.uuid4().hex[:8]}.mp4", resolution=size, crossfade=0
                 )
-                target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(final, target)
             if self._stopped(item):
-                target.unlink(missing_ok=True)
                 return
             try:
                 length = round(clip_joiner.probe(target)[0], 1)
             except Exception:  # noqa: BLE001
                 length = None
+            storage.save(self.service.object_key(key), target.read_bytes())
             self._update(item, stage="done", seconds_made=length)
             item.storage_key = key
             item.mime_type = "video/mp4"
@@ -569,19 +575,22 @@ class ShortVideoMaker:
                 ]
                 item.content = data
                 self.db.commit()
+        finally:
+            shutil.rmtree(workspace, ignore_errors=True)
 
-    async def _film(self, client: OpenRouterVideoClient, item: QuickCreation, shot: dict[str, Any], frame: Path, mime: str, *, prompt: str, ratio: str | None, resolution: str | None, sound: bool, seed: int | None, beat) -> Path:
+    async def _film(self, client: OpenRouterVideoClient, item: QuickCreation, shot: dict[str, Any], frame: Path, mime: str, *, prompt: str, ratio: str | None, resolution: str | None, sound: bool, seed: int | None, beat, workspace: Path) -> Path:
         """
         One shot. A job already sent (before a restart) is only waited for, never sent again. A clip that comes back
         clearly shorter than asked (under 70%) is made once more; a job the model reports as failed (not charged) is
         tried once more. A job that is slow or a download that breaks is never sent again (it was paid for).
         """
         from app.services import clip_joiner
-        from app.services.quick_create_service import STORAGE
+        from app.services.storage import get_storage
 
         frames = [{"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(frame.read_bytes()).decode('ascii')}"}, "frame_type": "first_frame"}]
         key = f"{item.user_id}/parts/short-{item.id}-{shot['no']:02d}.mp4"
-        target = STORAGE / key
+        target = workspace / f"shot-{shot['no']:02d}.mp4"
+        storage = get_storage()
         tries = int(shot.get("tries") or 0)
         job_id = shot.get("clip_job_id")
         while True:
@@ -613,6 +622,7 @@ class ShortVideoMaker:
                     continue
                 raise
             await client.download_with_retry(job, str(target))
+            storage.save(self.service.object_key(key), target.read_bytes())
             try:
                 got = clip_joiner.probe(target)[0]
             except Exception:  # noqa: BLE001
@@ -622,7 +632,7 @@ class ShortVideoMaker:
                 job_id = None
                 self._set_shot(item, shot["no"], clip_job_id=None, short_clip=round(got, 1))
                 try:
-                    return await self._film(client, item, {**shot, "clip_job_id": None, "tries": tries}, frame, mime, prompt=prompt, ratio=ratio, resolution=resolution, sound=sound, seed=None, beat=beat)
+                    return await self._film(client, item, {**shot, "clip_job_id": None, "tries": tries}, frame, mime, prompt=prompt, ratio=ratio, resolution=resolution, sound=sound, seed=None, beat=beat, workspace=workspace)
                 except Exception:  # noqa: BLE001 - keep the first clip
                     pass
             self._set_shot(item, shot["no"], clip_status="done", clip_key=key, clip_seconds=round(got, 1))

@@ -40,7 +40,11 @@ from app.models.quick_creation import QuickCreation
 from app.models.user import AccountType, User
 from app.prompts.prompt_builder import build_outline_prompts, build_story_from_outline_prompts
 from app.schemas.story_request import StoryRequest
+from app.services.storage import get_storage
 
+# Database keys remain unchanged. The physical object keys are namespaced in shared storage.
+STORAGE_PREFIX = "quick-create"
+# Temporary compatibility for short_video_service.py; that file is the next migration step.
 STORAGE = Path(__file__).resolve().parents[2] / "storage" / "quick-create"
 
 PICTURE_KINDS = ("character", "location", "image")
@@ -157,11 +161,13 @@ def purge_expired(db: Session, *, force: bool = False) -> int:
         .limit(500)
         .all()
     )
+    storage = get_storage()
     for item in old:
         for key in QuickCreateService.keys_of(item):
-            path = QuickCreateService.path_of(key)
-            if path:
-                path.unlink(missing_ok=True)
+            try:
+                storage.delete(QuickCreateService.object_key(key))
+            except FileNotFoundError:
+                pass
         db.delete(item)
     if old:
         db.commit()
@@ -284,35 +290,42 @@ class QuickCreateService:
 
     # ============================================================ files
     @staticmethod
+    def object_key(key: str) -> str:
+        """Map a legacy database-relative key to its namespaced storage object key."""
+        clean = str(key or "").replace("\\", "/").lstrip("/")
+        if not clean or any(part in ("", ".", "..") for part in clean.split("/")):
+            raise ValueError("Invalid Quick Create storage key.")
+        return f"{STORAGE_PREFIX}/{clean}"
+
+    @staticmethod
     def _save(user_id: int, data: bytes, ext: str) -> str:
         key = f"{user_id}/{uuid.uuid4().hex}{ext}"
-        path = STORAGE / key
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        get_storage().save(QuickCreateService.object_key(key), data)
         return key
 
     @staticmethod
     def path_of(key: str | None) -> Path | None:
+        """Return a local working copy for libraries that require a filesystem path."""
         if not key:
             return None
-        root = STORAGE.resolve()
-        path = (root / key).resolve()
-        if root not in path.parents or not path.is_file():
+        try:
+            storage = get_storage()
+            object_key = QuickCreateService.object_key(key)
+            if not storage.exists(object_key):
+                return None
+            path = storage.get_local_path(object_key)
+            return Path(path) if path else None
+        except (FileNotFoundError, ValueError):
             return None
-        return path
 
     @staticmethod
     def keys_of(item: QuickCreation) -> list[str]:
-        """Every file kept for one thing: the result, the source picture and (short video) the shots' pictures."""
+        """Every object referenced by the row; no local directory scans are used."""
         content = item.content or {}
         keys = [item.storage_key, item.source_key]
         for row in [*(content.get("shots") or []), *(content.get("parts") or [])]:
             if isinstance(row, dict):
                 keys += [row.get("frame_key"), row.get("clip_key")]
-        # the picture each later avatar clip started from (made from the clip before)
-        parts_dir = STORAGE / str(item.user_id) / "parts"
-        if item.kind == "avatar_video" and parts_dir.is_dir():
-            keys += [f"{item.user_id}/parts/{p.name}" for p in parts_dir.glob(f"{item.id}-*")]
         return list(dict.fromkeys(k for k in keys if k))
 
     def frame_of(self, user: User, item_id: int, no: int) -> tuple[Path, str, str]:
@@ -391,10 +404,12 @@ class QuickCreateService:
         for item in items:
             if item.status == "working" and item.kind in VIDEO_KINDS:
                 continue
+            storage = get_storage()
             for key in self.keys_of(item):
-                path = self.path_of(key)
-                if path:
-                    path.unlink(missing_ok=True)
+                try:
+                    storage.delete(self.object_key(key))
+                except FileNotFoundError:
+                    pass
             self.db.delete(item)
             removed += 1
         self.db.commit()
@@ -404,10 +419,12 @@ class QuickCreateService:
         item = self._get(user, item_id)
         if item.status == "working" and item.kind in VIDEO_KINDS:
             raise QuickCreateError("This video is still being made. Stop it or wait until it has finished.", 409)
+        storage = get_storage()
         for key in self.keys_of(item):
-            path = self.path_of(key)
-            if path:
-                path.unlink(missing_ok=True)
+            try:
+                storage.delete(self.object_key(key))
+            except FileNotFoundError:
+                pass
         self.db.delete(item)
         self.db.commit()
 
@@ -771,19 +788,7 @@ class QuickCreateService:
         self.db.commit()
 
     async def _run_avatar_video(self, item_id: int) -> None:
-        """
-        Makes (or, after a server restart, goes on making) an avatar video:
-
-        - the words: as written, or rewritten once in the chosen language;
-        - as few clips as possible: each clip is as long as the video model allows (a 20-second script is one clip,
-          so there is no join at all); a longer script is cut only at the end of a sentence;
-        - the next clip starts from the LAST FRAME of the clip before (not from the uploaded picture again), so the
-          person does not jump back to the first pose; the camera is held still (no zoom);
-        - every clip: the same seed and the same voice description, so the voice stays the same;
-        - every clip is saved as soon as it is made, and a clip sent to the video model is saved (its job id)
-          before waiting, so a restart never pays for a clip twice;
-        - the clips are joined with the silent start and end of each cut away and a short crossfade.
-        """
+        """Generate avatar clips in temporary local workspaces and persist each clip to shared storage."""
         from app.services import clip_joiner
         from app.services.job_runner import heartbeat
 
@@ -791,7 +796,9 @@ class QuickCreateService:
         if item is None or item.status != "working":
             return
         beat = heartbeat(QuickCreation, item_id)
-        parts_dir = STORAGE / str(item.user_id) / "parts"
+        storage = get_storage()
+        work = Path(tempfile.mkdtemp(prefix=f"qc-avatar-{item_id}-"))
+        parts_dir = work / "parts"
         parts_dir.mkdir(parents=True, exist_ok=True)
         try:
             client = OpenRouterVideoClient()
@@ -818,7 +825,6 @@ class QuickCreateService:
             style = cfg.get("voice_style") or "natural, clear"
             details = cfg.get("details") or ""
 
-            # ---------------------------------------------------------------- the words and the parts (once)
             if not item.content.get("parts"):
                 text = await self._script_in_language(item.prompt, language) if language else item.prompt
                 words_per_part = max(12, min(150, int((longest - 1.5) * WORDS_PER_SECOND)))
@@ -829,10 +835,7 @@ class QuickCreateService:
                 self._set_content(
                     item,
                     parts=[{"no": i + 1, "text": t, "status": "waiting"} for i, t in enumerate(parts)],
-                    spoken_script=text,
-                    script_language=language or "as written",
-                    voice=voice,
-                    stage="parts",
+                    spoken_script=text, script_language=language or "as written", voice=voice, stage="parts",
                 )
             voice = item.content.get("voice") or style
             if language:
@@ -846,7 +849,6 @@ class QuickCreateService:
                     "They say exactly these words, as written, in the language they are written in (keep names, "
                     'numbers and dates exactly), nothing more and nothing left out: "{text}"'
                 )
-            # every clip with the same seed, so the voice stays the same from clip to clip
             seed = (item.id * 7919) % 2_000_000_000 if info.get("seed") is not False else None
 
             all_parts = list(item.content.get("parts", []))
@@ -857,13 +859,12 @@ class QuickCreateService:
                 fresh = next(p for p in item.content.get("parts", []) if p["no"] == part["no"])
                 done_clip = self.path_of(fresh.get("clip_key"))
                 if fresh.get("status") == "done" and done_clip is not None:
-                    clips.append(done_clip)  # made before a restart: kept
+                    clips.append(done_clip)
                     continue
                 if self._stopped(item):
                     return
                 job_id = fresh.get("job_id")
                 if not job_id:
-                    # the first clip starts from the uploaded picture, every next one from where the last one ended
                     if clips:
                         start_frame = clip_joiner.last_frame(clips[-1], parts_dir / f"{item.id}-{part['no']:02d}-start.png")
                         frame_url = f"data:image/png;base64,{base64.b64encode(start_frame.read_bytes()).decode('ascii')}"
@@ -882,54 +883,51 @@ class QuickCreateService:
                         + say.format(text=part["text"])
                     )
                     submission = await client.submit_video(
-                        model=item.model_id,
-                        prompt=prompt,
-                        duration=duration,
-                        aspect_ratio=aspect,
-                        resolution=resolution,
-                        generate_audio=generate_audio,
+                        model=item.model_id, prompt=prompt, duration=duration, aspect_ratio=aspect,
+                        resolution=resolution, generate_audio=generate_audio,
                         frame_images=[{"type": "image_url", "image_url": {"url": frame_url}, "frame_type": "first_frame"}],
                         seed=seed,
                     )
                     job_id = submission["id"]
-                    # saved before waiting: after a restart this clip is only checked again, never paid for twice
                     self._set_part(item, part["no"], status="making", job_id=job_id, resolution=resolution)
                 else:
                     self._set_part(item, part["no"], status="making")
                 job = await client.poll_job(job_id, interval_seconds=8, max_wait_seconds=2400, on_wait=beat)
                 key = f"{item.user_id}/parts/{item.id}-{part['no']:02d}.mp4"
-                await client.download_with_retry(job, str(STORAGE / key))
-                clips.append(STORAGE / key)
+                clip_path = work / f"part-{part['no']:02d}.mp4"
+                await client.download_with_retry(job, str(clip_path))
+                storage.save(self.object_key(key), clip_path.read_bytes())
+                clips.append(clip_path)
                 self._set_part(item, part["no"], status="done", clip_key=key)
 
-            # ---------------------------------------------------------------- one smooth video
             self._set_content(item, stage="joining")
             size = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (720, 720), "4:3": (960, 720), "3:4": (720, 960), "21:9": (1680, 720)}.get(ratio, (1280, 720))
             key = f"{item.user_id}/{uuid.uuid4().hex}.mp4"
-            target = STORAGE / key
+            target = work / "final.mp4"
             try:
                 await asyncio.to_thread(clip_joiner.join, clips, target, size=size, crossfade=0.15, trim_silence=True)
-            except Exception:  # noqa: BLE001 - the plain join (moviepy) as a fallback
+            except Exception:
                 from app.services.video_assembly_service import VideoAssemblyService
 
                 final = clips[0] if len(clips) == 1 else await asyncio.to_thread(
-                    VideoAssemblyService().assemble, clips, f"quick-{item.id}-{uuid.uuid4().hex[:8]}.mp4", resolution=size, crossfade=0
+                    VideoAssemblyService().assemble, clips, str(work / f"quick-{item.id}-{uuid.uuid4().hex[:8]}.mp4"),
+                    resolution=size, crossfade=0,
                 )
-                target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(final, target)
             self.db.refresh(item)
             if item.status != "working":
-                target.unlink(missing_ok=True)
                 return
+            file_size = target.stat().st_size
+            storage.save(self.object_key(key), target.read_bytes())
             item.storage_key = key
             item.mime_type = "video/mp4"
-            item.file_size_bytes = target.stat().st_size
+            item.file_size_bytes = file_size
             item.status = "done"
-            content = dict(item.content)
+            content = dict(item.content or {})
             content["stage"] = "done"
             item.content = content
             self.db.commit()
-        except Exception as exc:  # noqa: BLE001 - every failure is shown on the item
+        except Exception as exc:
             self.db.rollback()
             item = self.db.get(QuickCreation, item_id)
             if item is not None and item.status == "working":
@@ -942,6 +940,8 @@ class QuickCreateService:
                 content["parts"] = [{**p, "status": "failed"} if p.get("status") == "making" else p for p in content.get("parts", [])]
                 item.content = content
                 self.db.commit()
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
 
     def _stopped(self, item: QuickCreation) -> bool:
         self.db.refresh(item)

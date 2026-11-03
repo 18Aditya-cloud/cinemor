@@ -42,6 +42,7 @@ from app.services.individual_project_service import IndividualProjectService
 from app.services.location_master_image_storage import LocationMasterImageStorage
 from app.services.scene_sketch_storage import SceneSketchStorage
 from app.services.scene_video_storage import SceneVideoStorage
+from app.services.storage import get_storage
 
 router = APIRouter(prefix="/api/individual", tags=["Individual Dashboard: delete work"])
 
@@ -64,29 +65,32 @@ def _board_ids(db: Session, story_id: int) -> list[int]:
     return [b.id for b in db.query(StoryBoard.id).filter(StoryBoard.story_id == story_id).all()]
 
 
-def _remove_file(root: Path, key: str | None) -> None:
-    """Delete a stored file (only inside its storage folder); a missing file is fine."""
+def _remove_file(prefix: str, key: str | None) -> None:
+    """Delete a relative object key from the configured storage backend."""
     if not key:
         return
     try:
-        root = root.resolve()
-        path = Path(key) if Path(key).is_absolute() else root / key
-        path = path.resolve()
-        if root in path.parents and path.is_file():
-            path.unlink()
-    except OSError:
+        normalized = Path(key)
+        if normalized.is_absolute() or ".." in normalized.parts:
+            return
+        relative_key = normalized.as_posix().lstrip("/")
+        if not relative_key or relative_key == ".":
+            return
+        get_storage().delete(f"{prefix}/{relative_key}")
+    except (OSError, ValueError):
         pass
 
 
-def _remove_any_file(key: str | None) -> None:
-    """A film's output path is stored as an absolute path."""
+def _remove_film(key: str | None) -> None:
+    """Film outputs are stored under their filename as the object key."""
     if not key:
         return
     try:
-        path = Path(key).resolve()
-        if path.is_file():
-            path.unlink()
-    except OSError:
+        normalized = Path(key)
+        if normalized.is_absolute() or len(normalized.parts) != 1 or normalized.name != key:
+            return
+        get_storage().delete(key)
+    except (OSError, ValueError):
         pass
 
 
@@ -103,12 +107,12 @@ def delete_storyboard(project_id: int, story_id: int, current_user: CurrentUser,
 
     scene_ids = [s.id for s in db.query(Scene.id).filter(Scene.story_board_id.in_(boards)).all()]
     files = (
-        [(CharacterMasterImageStorage().storage_dir, i.storage_key) for i in db.query(CharacterMasterImage).filter(CharacterMasterImage.story_board_id.in_(boards)).all()]
-        + [(LocationMasterImageStorage().storage_dir, i.storage_key) for i in db.query(LocationMasterImage).filter(LocationMasterImage.story_board_id.in_(boards)).all()]
+        [("character-master-images", i.storage_key) for i in db.query(CharacterMasterImage).filter(CharacterMasterImage.story_board_id.in_(boards)).all()]
+        + [("location-master-images", i.storage_key) for i in db.query(LocationMasterImage).filter(LocationMasterImage.story_board_id.in_(boards)).all()]
     )
     if scene_ids:
-        files += [(SceneSketchStorage().storage_dir, s.storage_key) for s in db.query(SceneSketch).filter(SceneSketch.scene_id.in_(scene_ids)).all()]
-        files += [(SceneVideoStorage().storage_dir, c.storage_key) for c in db.query(SceneVideoClip).filter(SceneVideoClip.scene_id.in_(scene_ids)).all()]
+        files += [("scene-sketches", s.storage_key) for s in db.query(SceneSketch).filter(SceneSketch.scene_id.in_(scene_ids)).all()]
+        files += [("scene-videos", c.storage_key) for c in db.query(SceneVideoClip).filter(SceneVideoClip.scene_id.in_(scene_ids)).all()]
     films = [j.output_storage_key for j in jobs]
 
     db.query(VideoGenerationJob).filter(VideoGenerationJob.story_id == story_id).delete(synchronize_session=False)
@@ -117,7 +121,7 @@ def delete_storyboard(project_id: int, story_id: int, current_user: CurrentUser,
     for root, key in files:
         _remove_file(root, key)
     for key in films:
-        _remove_any_file(key)
+        _remove_film(key)
 
 
 # ------------------------------------------------------------------------------------ character / location images
@@ -129,7 +133,7 @@ def _image_types(image_type: str) -> list[str]:
     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="image_type must be canonical or user_upload.")
 
 
-def _delete_images(db: Session, model, storage_dir: Path, json_field: str, story_id: int, item_id: int, image_type: str) -> None:
+def _delete_images(db: Session, model, storage_prefix: str, json_field: str, story_id: int, item_id: int, image_type: str) -> None:
     boards = _board_ids(db, story_id)
     if not boards:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This story has no storyboard.")
@@ -145,19 +149,19 @@ def _delete_images(db: Session, model, storage_dir: Path, json_field: str, story
     query.delete(synchronize_session=False)
     db.commit()
     for key in keys:
-        _remove_file(storage_dir, key)
+        _remove_file(storage_prefix, key)
 
 
 @router.delete("/projects/{project_id}/stories/{story_id}/characters/{character_id}/master-image", status_code=status.HTTP_204_NO_CONTENT)
 def delete_character_image(project_id: int, story_id: int, character_id: int, current_user: CurrentUser, image_type: str = "canonical", db: Session = Depends(get_db)) -> None:
     _story(db, current_user.id, project_id, story_id)
-    _delete_images(db, CharacterMasterImage, CharacterMasterImageStorage().storage_dir, "character_json_id", story_id, character_id, image_type)
+    _delete_images(db, CharacterMasterImage, "character-master-images", "character_json_id", story_id, character_id, image_type)
 
 
 @router.delete("/projects/{project_id}/stories/{story_id}/locations/{location_id}/master-image", status_code=status.HTTP_204_NO_CONTENT)
 def delete_location_image(project_id: int, story_id: int, location_id: int, current_user: CurrentUser, image_type: str = "canonical", db: Session = Depends(get_db)) -> None:
     _story(db, current_user.id, project_id, story_id)
-    _delete_images(db, LocationMasterImage, LocationMasterImageStorage().storage_dir, "location_json_id", story_id, location_id, image_type)
+    _delete_images(db, LocationMasterImage, "location-master-images", "location_json_id", story_id, location_id, image_type)
 
 
 # ---------------------------------------------------------------------------------------------------- sketches
@@ -176,7 +180,7 @@ def delete_sketch(project_id: int, story_id: int, scene_id: int, sketch_id: int,
     key = sketch.storage_key
     db.query(SceneSketch).filter(SceneSketch.id == sketch.id).delete(synchronize_session=False)
     db.commit()
-    _remove_file(SceneSketchStorage().storage_dir, key)
+    _remove_file("scene-sketches", key)
 
 
 # -------------------------------------------------------------------------------------------- clips and films
@@ -198,7 +202,7 @@ def delete_clip(project_id: int, story_id: int, clip_id: int, current_user: Curr
     db.query(SceneVideoClip).filter(SceneVideoClip.previous_clip_id == clip.id).update({SceneVideoClip.previous_clip_id: None}, synchronize_session=False)
     db.query(SceneVideoClip).filter(SceneVideoClip.id == clip.id).delete(synchronize_session=False)
     db.commit()
-    _remove_file(SceneVideoStorage().storage_dir, key)
+    _remove_file("scene-videos", key)
 
 
 @router.delete("/projects/{project_id}/stories/{story_id}/video-generation/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -216,4 +220,4 @@ def delete_film(project_id: int, story_id: int, job_id: int, current_user: Curre
     job.output_storage_key = None
     job.output_video_url = None
     db.commit()
-    _remove_any_file(key)
+    _remove_film(key)

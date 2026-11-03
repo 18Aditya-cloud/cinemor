@@ -13,7 +13,6 @@ from app.models import SceneSketch
 
 from app.services.scene_sketch_service import SceneSketchService
 
-from app.services.scene_sketch_storage import SceneSketchStorage
 
 import asyncio
 
@@ -22,6 +21,7 @@ import base64
 import io
 
 import logging
+import tempfile
 
 from datetime import datetime, timezone
 
@@ -43,7 +43,7 @@ from app.clients.openrouter_video_client import (
 
 )
 
-from app.services.scene_video_storage import SceneVideoStorage
+from app.services.storage import get_storage
 
 from app.services.video_assembly_service import (
     VideoAssemblyService,
@@ -59,6 +59,29 @@ class VideoGenerationService:
 
 
     VALID_MODES = {"all", "selected", "newly_added"}
+    VIDEO_PREFIX = "scene-videos"
+    ASSEMBLY_PREFIX = "assembled-videos"
+
+    @classmethod
+    def _video_key(cls, *, project_id: int, story_id: int, scene_id: int, clip_id: int) -> str:
+        return (
+            f"{cls.VIDEO_PREFIX}/project_{project_id}/story_{story_id}/"
+            f"scene_{scene_id}/clip_{clip_id}.mp4"
+        )
+
+    @classmethod
+    def _frame_key(cls, *, project_id: int, story_id: int, scene_id: int, clip_id: int) -> str:
+        return (
+            f"{cls.VIDEO_PREFIX}/project_{project_id}/story_{story_id}/"
+            f"scene_{scene_id}/clip_{clip_id}_last_frame.png"
+        )
+
+    @staticmethod
+    def _read_local_path(storage, storage_key: str) -> Path | None:
+        if not storage_key or not storage.exists(storage_key):
+            return None
+        return Path(storage.get_local_path(storage_key))
+
 
 
 
@@ -386,18 +409,11 @@ Do not render captions, subtitles, watermarks, or UI elements.
 
         if sketch and sketch.storage_key:
 
-            storage = SceneSketchStorage()
-
-
-
+            storage = get_storage()
             sketch_data_url = SceneSketchService._image_to_data_url(
-
-                storage.storage_dir,
-
-                sketch.storage_key,
-
+                storage,
+                f"scene-sketches/{sketch.storage_key}",
                 sketch.mime_type,
-
             )
 
             references.append(sketch_data_url)
@@ -658,7 +674,7 @@ Do not render captions, subtitles, watermarks, or UI elements.
 
         client = OpenRouterVideoClient()
 
-        storage = SceneVideoStorage()
+        storage = get_storage()
 
 
 
@@ -736,8 +752,10 @@ Do not render captions, subtitles, watermarks, or UI elements.
 
                     old = earlier.get(scene.id)
                     if old is not None and old.status == "generated" and old.storage_key:
-                        old_path = (storage.storage_dir / old.storage_key).resolve()
-                        if storage.storage_dir.resolve() in old_path.parents and old_path.is_file():
+                        old_path = self._read_local_path(
+                            storage, f"{self.VIDEO_PREFIX}/{old.storage_key}"
+                        )
+                        if old_path is not None and old_path.is_file():
                             # already made and paid for: keep it
                             previous_clip = old
                             completed += 1
@@ -817,34 +835,26 @@ Do not render captions, subtitles, watermarks, or UI elements.
                             and previous_clip.storage_key
                             and "first_frame" in supported_frames
                         ):
-                            previous_video_path = (
-                                storage.storage_dir / previous_clip.storage_key
-                            ).resolve()
-
-                            if (
-                                storage.storage_dir.resolve() in previous_video_path.parents
-                                and previous_video_path.is_file()
-                            ):
-                                previous_frame_path = storage.continuation_frame_path(
-                                    project_id=job.project_id or 0,
-                                    story_id=job.story_id,
-                                    scene_id=previous_clip.scene_id,
-                                    clip_id=previous_clip.id,
-                                )
-
-                                if previous_frame_path.is_file():
-                                    frame_images = [
-                                        {
-                                            "type": "image_url",
-                                            "image_url": {
-                                                "url": self._image_path_to_data_url(
-                                                    previous_frame_path
-                                                )
-                                            },
-                                            "frame_type": "first_frame",
-                                        }
-                                    ]
-                                    previous_clip_id = previous_clip.id
+                            previous_frame_key = self._frame_key(
+                                project_id=job.project_id or 0,
+                                story_id=job.story_id,
+                                scene_id=previous_clip.scene_id,
+                                clip_id=previous_clip.id,
+                            )
+                            previous_frame_path = self._read_local_path(
+                                storage, previous_frame_key
+                            )
+                            if previous_frame_path is not None and previous_frame_path.is_file():
+                                frame_images = [
+                                    {
+                                        "type": "image_url",
+                                        "image_url": {
+                                            "url": self._image_path_to_data_url(previous_frame_path)
+                                        },
+                                        "frame_type": "first_frame",
+                                    }
+                                ]
+                                previous_clip_id = previous_clip.id
 
                         # Scene sketch is the first-frame fallback. It is generated
                         # by the existing sketch pipeline, which has access to the
@@ -861,10 +871,9 @@ Do not render captions, subtitles, watermarks, or UI elements.
                             )
 
                             if latest_scene_sketch and latest_scene_sketch.storage_key:
-                                sketch_storage = SceneSketchStorage()
                                 sketch_data_url = SceneSketchService._image_to_data_url(
-                                    sketch_storage.storage_dir,
-                                    latest_scene_sketch.storage_key,
+                                    storage,
+                                    f"scene-sketches/{latest_scene_sketch.storage_key}",
                                     latest_scene_sketch.mime_type,
                                 )
                                 if sketch_data_url:
@@ -939,49 +948,59 @@ Do not render captions, subtitles, watermarks, or UI elements.
 
                     result = await client.poll_job(provider_job_id, interval_seconds=8, max_wait_seconds=2400, on_wait=beat)
 
-                    output_path = storage.video_path(
+                    video_key = self._video_key(
+                        project_id=job.project_id or 0,
+                        story_id=job.story_id,
+                        scene_id=scene.id,
+                        clip_id=clip.id,
+                    )
+                    frame_key = self._frame_key(
                         project_id=job.project_id or 0,
                         story_id=job.story_id,
                         scene_id=scene.id,
                         clip_id=clip.id,
                     )
 
-                    await client.download_with_retry(result, str(output_path))
+                    with tempfile.TemporaryDirectory(prefix="cinemor-video-") as work_dir:
+                        work = Path(work_dir)
+                        output_path = work / f"clip_{clip.id}.mp4"
+                        frame_path = work / f"clip_{clip.id}_last_frame.png"
 
-                    frame_path = storage.continuation_frame_path(
-                        project_id=job.project_id or 0,
-                        story_id=job.story_id,
-                        scene_id=scene.id,
-                        clip_id=clip.id,
-                    )
+                        await client.download_with_retry(result, str(output_path))
 
-                    frame_extracted = await asyncio.to_thread(
-                        self._extract_last_frame,
-                        output_path,
-                        frame_path,
-                    )
-
-                    actual = duration
-                    try:
-                        from app.services.clip_joiner import probe
-
-                        actual = round(probe(output_path)[0], 2)
-                    except Exception:  # noqa: BLE001 - keep the planned length
-                        pass
-
-                    clip.storage_key = storage.relative_key(output_path)
-                    clip.mime_type = "video/mp4"
-                    clip.file_size_bytes = output_path.stat().st_size
-                    clip.actual_duration_seconds = actual
-                    clip.status = "generated"
-                    clip.error_message = None
-
-                    if frame_extracted:
-                        clip.continuation_frame_key = (
-                            frame_path.resolve()
-                            .relative_to(storage.storage_dir)
-                            .as_posix()
+                        frame_extracted = await asyncio.to_thread(
+                            self._extract_last_frame,
+                            output_path,
+                            frame_path,
                         )
+
+                        actual = duration
+                        try:
+                            from app.services.clip_joiner import probe
+                            actual = round(probe(output_path)[0], 2)
+                        except Exception:  # noqa: BLE001 - keep the planned length
+                            pass
+
+                        video_key = self._video_key(
+                            project_id=job.project_id or 0,
+                            story_id=job.story_id,
+                            scene_id=scene.id,
+                            clip_id=clip.id,
+                        )
+                        storage.save(video_key, output_path.read_bytes())
+
+                        clip.storage_key = video_key.removeprefix(f"{self.VIDEO_PREFIX}/")
+                        clip.mime_type = "video/mp4"
+                        clip.file_size_bytes = output_path.stat().st_size
+                        clip.actual_duration_seconds = actual
+                        clip.status = "generated"
+                        clip.error_message = None
+
+                        if frame_extracted and frame_path.is_file():
+                            storage.save(frame_key, frame_path.read_bytes())
+                            clip.continuation_frame_key = frame_key.removeprefix(
+                                f"{self.VIDEO_PREFIX}/"
+                            )
 
                     clip.generation_metadata = {
                         **(clip.generation_metadata or {}),
@@ -1065,41 +1084,42 @@ Do not render captions, subtitles, watermarks, or UI elements.
                                 "Not every generated scene clip could be found."
                             )
 
-                        clip_paths = []
-                        for clip in ordered_clips:
-                            if not clip.storage_key:
-                                raise VideoAssemblyError(
-                                    f"Clip {clip.id} has no storage key."
-                                )
-                            clip_path = (
-                                storage.storage_dir / clip.storage_key
-                            ).resolve()
-                            if (
-                                storage.storage_dir.resolve() not in clip_path.parents
-                                or not clip_path.is_file()
-                            ):
-                                raise VideoAssemblyError(
-                                    f"Video file missing for clip {clip.id}."
-                                )
-                            clip_paths.append(str(clip_path))
+                        with tempfile.TemporaryDirectory(prefix="cinemor-assembly-") as work_dir:
+                            work = Path(work_dir)
+                            clip_paths = []
+                            for clip in ordered_clips:
+                                if not clip.storage_key:
+                                    raise VideoAssemblyError(
+                                        f"Clip {clip.id} has no storage key."
+                                    )
+                                object_key = f"{self.VIDEO_PREFIX}/{clip.storage_key}"
+                                clip_path = self._read_local_path(storage, object_key)
+                                if clip_path is None or not clip_path.is_file():
+                                    raise VideoAssemblyError(
+                                        f"Video file missing for clip {clip.id}."
+                                    )
+                                clip_paths.append(str(clip_path))
 
-                        assembler = VideoAssemblyService()
-                        size = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (720, 720)}.get(
-                            settings_of_job.get("aspect_ratio") or "16:9", (1280, 720)
-                        )
-                        output_path = await asyncio.to_thread(
-                            assembler.assemble,
-                            clip_paths,
-                            f"story_{job.story_id}_job_{job.id}.mp4",
-                            resolution=size,
-                        )
+                            assembler = VideoAssemblyService()
+                            size = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (720, 720)}.get(
+                                settings_of_job.get("aspect_ratio") or "16:9", (1280, 720)
+                            )
+                            output_path = await asyncio.to_thread(
+                                assembler.assemble,
+                                clip_paths,
+                                f"story_{job.story_id}_job_{job.id}.mp4",
+                                resolution=size,
+                            )
 
-                        # Store a path relative to the assembly output directory.
-                        job.output_storage_key = (
-                            output_path.resolve()
-                            .relative_to(assembler.output_dir.resolve())
-                            .as_posix()
-                        )
+                            output_key = (
+                                f"{self.ASSEMBLY_PREFIX}/"
+                                f"story_{job.story_id}_job_{job.id}.mp4"
+                            )
+                            storage.save(output_key, output_path.read_bytes())
+                            job.output_storage_key = output_key.removeprefix(
+                                f"{self.ASSEMBLY_PREFIX}/"
+                            )
+                            output_path.unlink(missing_ok=True)
                         job.status = "completed"
 
                     except Exception as exc:

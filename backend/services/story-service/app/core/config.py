@@ -2,6 +2,7 @@ import base64
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -23,6 +24,7 @@ STORY_SERVICE_DIR = APP_DIR.parent
 
 ENV_FILE = STORY_SERVICE_DIR / ".env"
 
+
 # ============================================================
 # Settings
 # ============================================================
@@ -42,13 +44,35 @@ class Settings(BaseSettings):
 
     DEBUG: bool = False
 
-
     # ---------------------------------------------------------
     # Database
     # ---------------------------------------------------------
 
     DATABASE_URL: str
 
+    # ---------------------------------------------------------
+    # Storage Configuration
+    # ---------------------------------------------------------
+
+    # local: Store files on the local filesystem.
+    # gcs: Store files in Google Cloud Storage.
+    #
+    # Local is the default so existing local development
+    # continues without requiring GCP credentials.
+
+    STORAGE_BACKEND: Literal["local", "gcs"] = "local"
+
+    # Default local directory:
+    # backend/services/story-service/storage
+
+    LOCAL_STORAGE_ROOT: Path = STORY_SERVICE_DIR / "storage"
+
+    # Google Cloud Storage configuration.
+    # Required when STORAGE_BACKEND=gcs.
+
+    GCS_BUCKET_NAME: str = "cinemor-media-storage"
+
+    GCS_PROJECT_ID: str = "project-d2ef35c2-6d60-45de-92d"
 
     # ---------------------------------------------------------
     # OpenRouter
@@ -75,9 +99,7 @@ class Settings(BaseSettings):
         "kwaivgi/kling-v3.0-std",
     ]
 
-    # One-click generation (a whole film from one prompt): the video models offered there, best first. Each makes
-    # a clip from a first-frame picture (the scene's sketch); most also make the sound (dialogue, ambience).
-    # Checked against OpenRouter's live video list (GET /videos/models). The first one is the default.
+    # One-click generation models.
     ONE_CLICK_VIDEO_MODELS: list[str] = [
         "alibaba/wan-3.0",
         "alibaba/wan-3.0-prime",
@@ -102,7 +124,6 @@ class Settings(BaseSettings):
 
     SUPABASE_ANON_KEY: str
 
-
     # ---------------------------------------------------------
     # JWT
     # ---------------------------------------------------------
@@ -121,7 +142,6 @@ class Settings(BaseSettings):
 
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
-
     # ---------------------------------------------------------
     # Authentication Security
     # ---------------------------------------------------------
@@ -129,7 +149,6 @@ class Settings(BaseSettings):
     MAX_LOGIN_ATTEMPTS: int = 5
 
     LOGIN_LOCKOUT_MINUTES: int = 15
-
 
     # ---------------------------------------------------------
     # Refresh Token Cookie
@@ -147,54 +166,47 @@ class Settings(BaseSettings):
 
     REFRESH_COOKIE_PATH: str = "/api/auth"
 
-
     # ---------------------------------------------------------
     # Organization / Email
     # ---------------------------------------------------------
 
     ORGANIZATION_CODE_LENGTH: int = 12
 
-    # Which service sends email: "smtp" (e.g. Gmail with an App Password,
-    # fine for internal testing) or "resend" (recommended for production).
+    # Which service sends email: "smtp" or "resend".
+
     EMAIL_PROVIDER: str = "smtp"
 
-    # Sender shown to recipients. Must be an address the provider allows.
     EMAIL_FROM: str = "onboarding@resend.dev"
 
     SMTP_HOST: str = "smtp.gmail.com"
+
     SMTP_PORT: int = 587
+
     SMTP_USERNAME: str = ""
+
     SMTP_PASSWORD: str = ""
 
     RESEND_API_KEY: str = ""
+
     RESEND_API_URL: str = "https://api.resend.com/emails"
 
-    # How long an email-verification link stays valid.
     EMAIL_VERIFICATION_EXPIRE_HOURS: int = 24
 
     FRONTEND_URL: str = "http://localhost:5173"
 
-    # Comma-separated list of allowed CORS origins for production, e.g.
-    # "https://app.cinemor.com,https://cinemor.com". Falls back to local dev.
+    # ---------------------------------------------------------
+    # CORS
+    # ---------------------------------------------------------
+
     CORS_ALLOW_ORIGINS: str = (
         "http://localhost:5173,http://127.0.0.1:5173,"
         "http://localhost:3000,http://127.0.0.1:3000"
     )
 
-    # Number of reverse proxies in front of the app (Render alone: 1;
-    # Cloudflare + Render: 2; none / local: 0). Used to read the real client
-    # IP for rate limiting from the right end of X-Forwarded-For.
     TRUSTED_PROXY_HOPS: int = 0
 
-    # A header the hosting platform sets to the visitor's real IP, which visitors cannot fake
-    # (e.g. "cf-connecting-ip" or "true-client-ip" behind Cloudflare). Empty: not used.
-    # On Render (the RENDER environment variable is set there) these are tried automatically,
-    # then the right-most X-Forwarded-For entry. Check what the server sees at
-    # GET /api/debug/client-ip (TESTING_MODE only).
     CLIENT_IP_HEADER: str = ""
 
-    # Team testing: the per-minute and per-day limits are 10x looser, and GET /api/debug/client-ip
-    # answers. Set to false for the public launch.
     TESTING_MODE: bool = False
 
     @property
@@ -205,7 +217,6 @@ class Settings(BaseSettings):
             if origin.strip()
         ]
 
-
     # ---------------------------------------------------------
     # Password Security
     # ---------------------------------------------------------
@@ -213,7 +224,6 @@ class Settings(BaseSettings):
     DUMMY_PASSWORD_HASH: str = Field(
         min_length=50,
     )
-
 
     # ---------------------------------------------------------
     # Pydantic Settings
@@ -225,7 +235,6 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
     )
-
 
     # ---------------------------------------------------------
     # Decoded JWT Private Key
@@ -240,7 +249,6 @@ class Settings(BaseSettings):
         return base64.b64decode(
             self.JWT_PRIVATE_KEY_B64
         ).decode("utf-8")
-
 
     # ---------------------------------------------------------
     # Decoded JWT Public Key
