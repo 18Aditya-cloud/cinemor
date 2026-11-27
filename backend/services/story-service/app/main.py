@@ -22,6 +22,7 @@ from app.api.routes.account_routes import router as account_router
 from app.core.config import settings
 from app.core.security_headers import SecurityHeadersMiddleware
 from app.services.activity_log import ActivityActorMiddleware, install_activity_log
+from fastapi.middleware.cors import CORSMiddleware
 
 
 app = FastAPI(
@@ -32,6 +33,16 @@ app = FastAPI(
     docs_url="/docs" if settings.DEBUG else None,
     redoc_url="/redoc" if settings.DEBUG else None,
     openapi_url="/openapi.json" if settings.DEBUG else None,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://cinemor.vercel.app",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # Recent activity: remember who is acting, and log organization changes as they are saved

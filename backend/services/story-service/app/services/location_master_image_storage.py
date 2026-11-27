@@ -1,4 +1,4 @@
-
+﻿
 import re
 import uuid
 from pathlib import Path
@@ -27,11 +27,10 @@ class LocationMasterImageStorage:
         elif isinstance(self.backend, LocalStorage):
             self.storage_dir = self.backend.root / self.PREFIX
         else:
-            # Compatibility for existing code that expects storage_dir.
-            # GCS objects are not stored in this local directory.
-            self.storage_dir = self.backend.root / self.PREFIX
+            self.storage_dir = None
 
-        self.storage_dir.mkdir(parents=True, exist_ok=True)
+        if self.storage_dir is not None:
+            self.storage_dir.mkdir(parents=True, exist_ok=True)
 
     @staticmethod
     def _safe_segment(value: str) -> str:
@@ -143,3 +142,7 @@ class LocationMasterImageStorage:
 
     def delete_file(self, storage_key: str) -> bool:
         return self.backend.delete(self._object_key(storage_key))
+
+
+
+

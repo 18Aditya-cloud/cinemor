@@ -1,4 +1,4 @@
-
+﻿
 import re
 import uuid
 from pathlib import Path
@@ -34,11 +34,7 @@ class CharacterMasterImageStorage:
                 self.backend.root / self.PREFIX
             ).resolve()
         else:
-            # Compatibility path for existing local-path consumers.
-            # GCS files are NOT written here.
-            self.storage_dir = (
-                self.backend.root / self.PREFIX
-            ).resolve()
+            self.storage_dir = None
 
     @staticmethod
     def _safe_segment(value: str) -> str:
@@ -165,3 +161,4 @@ class CharacterMasterImageStorage:
         return self.backend.exists(
             self._object_key(storage_key)
         )
+
