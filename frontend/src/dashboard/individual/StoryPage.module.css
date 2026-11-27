@@ -1587,3 +1587,434 @@
   color: var(--cm-ink-faint);
   pointer-events: none;
 }
+/* ==================================================================== the studio look
+ * The story brief (StoryConfig.jsx) as sections that open and close, each showing what is chosen in it; the model
+ * as a picker with its maker's logo; the story itself set like a manuscript.
+ */
+.studio {
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+}
+.briefIcon {
+  display: none;
+}
+.briefToggle {
+  padding: 16px 18px;
+}
+.briefTitle {
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+.briefBody {
+  padding: 0;
+}
+.accordion {
+  gap: 0;
+}
+.acc {
+  border-bottom: 1px solid var(--d-hairline);
+}
+.accHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 18px;
+  border: 0;
+  background: none;
+  color: var(--cm-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.accHead:hover {
+  background: var(--d-fill-1);
+}
+.accHead:focus-visible {
+  outline: 2px solid var(--cm-violet-hi);
+  outline-offset: -2px;
+}
+.accIcon {
+  flex: none;
+  color: var(--cm-violet-hi);
+}
+.accTitle {
+  flex: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.accSummary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cm-ink-faint);
+  font-size: 0.78rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.accChev {
+  flex: none;
+  color: var(--cm-ink-faint);
+  transition: transform 0.25s var(--cm-ease);
+}
+.accOpen .accChev {
+  transform: rotate(180deg);
+}
+.accBody {
+  display: grid;
+  gap: 12px;
+  padding: 2px 18px 18px;
+}
+.accBody[hidden] {
+  display: none;
+}
+.accordion .formLabel {
+  color: var(--cm-ink-faint);
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+/* the section already names Genre / Style / Tone / Characters */
+.accordion .checkGroup > legend,
+.accordion .characters > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.accordion .select,
+.accordion .input {
+  border-radius: 10px;
+}
+
+/* Genre, Style, Tone: chips; a tick shows only on the picked ones */
+.accordion .checkGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.accordion .checkCard {
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.accordion .checkBox {
+  display: none;
+}
+.accordion .checkOn .checkBox {
+  display: grid;
+  width: 13px;
+  height: 13px;
+  border: 0;
+  background: none;
+  color: var(--cm-violet-hi);
+}
+.accordion .checkOn,
+.accordion .checkOn:hover {
+  border-color: color-mix(in srgb, var(--acc-500) 60%, transparent);
+  background: color-mix(in srgb, var(--acc-500) 18%, transparent);
+}
+
+/* the model: Quick Create's picker, with the maker's logo */
+.modelPick {
+  display: block;
+  width: 230px;
+  max-width: 40%;
+}
+.modelPick > div {
+  border-radius: 12px;
+}
+.modelPick > div button {
+  padding: 5px 8px;
+}
+.chatHead {
+  padding: 12px 16px;
+}
+.chatTitle {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* the story: like a page of a manuscript */
+.answer {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--d-fill-1);
+}
+.answerHead {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--d-hairline);
+}
+.versionTag {
+  margin-top: 0;
+}
+.answerTitle {
+  font-family: var(--cm-font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.answerText {
+  padding: 18px 24px 4px;
+  font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  font-size: 1.12rem;
+  line-height: 1.7;
+}
+.storyFoot {
+  margin: 14px 20px 0;
+  padding: 12px 0 14px;
+}
+.accordion {
+  grid-template-columns: minmax(0, 1fr);
+}
+.acc,
+.accBody {
+  min-width: 0;
+}
+.accHead,
+.accBody {
+  box-sizing: border-box;
+}
+/* the old pill's arrow rule must not move the picker's own icons */
+.modelPick svg {
+  position: static;
+}
+.modelPick {
+  width: 220px;
+}
+.modelPick [class*='maker'] {
+  display: none;
+}
+
+/* ==================================================================== the studio, as one open workspace
+ * No page heading (the project is linked under the story's title); the brief is the one card on the left; the chat
+ * on the right is open, with no box around it; each story version has its title, length and actions on one line.
+ */
+.pageStudio {
+  max-width: none;
+}
+.pageStudio .studio {
+  --studio-h: max(560px, calc(100svh - 168px));
+  gap: 22px;
+}
+.chat,
+.chat:hover {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.chatHead {
+  gap: 14px;
+  padding: 2px 0 14px;
+  border-bottom: 0;
+}
+.chatTitleBox {
+  flex: 1;
+  min-width: 0;
+}
+.chatTitle {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.chatSub {
+  color: var(--cm-ink-faint);
+  font-size: 0.8rem;
+}
+.chatSubLink {
+  color: inherit;
+  text-decoration: none;
+}
+.chatSubLink:hover {
+  color: var(--cm-ink);
+  text-decoration: underline;
+}
+.chatBody {
+  padding-right: 0;
+  padding-left: 0;
+}
+.composerWrap {
+  width: 100%;
+  padding: 10px 0 0;
+}
+.chatActions .pill {
+  border-radius: 10px;
+  border-color: var(--cm-line);
+  background: none;
+  font-weight: 500;
+}
+.chatActions .pill:last-child {
+  background: var(--d-fill-2);
+}
+
+/* the model picker, compact: logo, model name, its maker underneath */
+.modelPick {
+  width: auto;
+  max-width: none;
+}
+.modelPick > div {
+  border-radius: 10px;
+}
+.modelPick > div > button {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 9px;
+  padding: 4px 10px 4px 5px;
+}
+.modelPick > div > button > :nth-child(1) {
+  grid-row: 1 / 3;
+  width: 30px !important;
+  height: 30px !important;
+}
+.modelPick > div > button > :nth-child(2) [class*='rowLabel'] {
+  display: none;
+}
+.modelPick > div > button > :nth-child(2) [class*='rowValue'] {
+  font-size: 0.84rem;
+}
+.modelPick > div > button > :nth-child(3) {
+  display: block !important;
+  grid-column: 2;
+  grid-row: 2;
+  max-width: none;
+  padding: 0;
+  background: none;
+  font-size: 0.68rem;
+  line-height: 1.2;
+}
+.modelPick > div > button > svg:last-child {
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+.modelPick > div > button > :nth-child(2) {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+/* a story version: the orb and name go; the card runs full width */
+.aiDoc > span:first-child,
+.aiDoc .aiName {
+  display: none;
+}
+.aiDoc .aiStatus {
+  font-size: 0.78rem;
+  color: var(--cm-ink-faint);
+}
+.aiDoc .answer {
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 4px;
+}
+.aiDoc .answerHead {
+  grid-column: 1;
+  grid-row: 1;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  padding: 12px 16px;
+}
+.aiDoc .storyFoot {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  padding: 8px 16px 8px 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--d-hairline);
+}
+.aiDoc .answerText {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding: 18px 22px 18px;
+}
+.aiDoc .storyActions :global(button),
+.aiDoc .storyActions button {
+  height: 32px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 0.8rem;
+}
+.aiDoc .wordCount::before {
+  content: '· ';
+}
+@media (max-width: 1000px) {
+  .aiDoc .answer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aiDoc .storyFoot {
+    grid-column: 1;
+    grid-row: 3;
+    padding: 10px 16px;
+    border-top: 1px solid var(--d-hairline);
+    border-bottom: 0;
+  }
+}
+.chat {
+  container-type: inline-size;
+}
+.chatTitleBox {
+  min-width: 140px;
+}
+.chatTitle,
+.chatSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chatActions .pill {
+  padding: 8px 11px;
+}
+/* a narrow chat: the actions keep their icons only (each has its name for screen readers) */
+@container (max-width: 860px) {
+  .chatActions .pillText {
+    display: none;
+  }
+  .chatActions .pill {
+    padding: 8px 9px;
+  }
+}
+@container (max-width: 680px) {
+  .aiDoc .answer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aiDoc .storyFoot {
+    grid-column: 1;
+    grid-row: 3;
+    padding: 10px 16px;
+    border-top: 1px solid var(--d-hairline);
+    border-bottom: 0;
+  }
+}
+.aiDoc .answerHead {
+  flex-wrap: nowrap;
+  min-width: 0;
+  border-bottom: 1px solid var(--d-hairline);
+}
+.aiDoc .answerTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aiDoc .versionTag {
+  flex: none;
+}
+@container (max-width: 680px) {
+  .aiDoc .wordCount::before {
+    content: none;
+  }
+}
+.pageStudio .thread {
+  width: 100%;
+}
+.pageStudio .chatBody {
+  padding-top: 8px;
+}

@@ -10,6 +10,7 @@ import { IconCheck, IconChevronDown, IconClose, IconPencil, IconPlus, IconSparkl
 import Modal from '../ui/Modal.jsx';
 import Notice from '../ui/Notice.jsx';
 import { useToast } from '../ui/Toast.jsx';
+import Picker from '../quickCreate/Picker.jsx';
 import CinemorOrb from './CinemorOrb.jsx';
 import { deleteProjectStory, getProject, getProjectStory, importProjectStory, latestStorySettings, listProjectStories, restoreStoryVersion, rewriteProjectStory, STORY_SOURCES, writeProjectStory } from './individualApi.js';
 import { IconArrowLeft } from './parts.jsx';
@@ -71,8 +72,7 @@ export default function StoryPage({ projectId, view = 'home', storyId = null, ca
 
   if (view === 'new' || view === 'chat') {
     return (
-      <div className={s.page}>
-        {head(true)}
+      <div className={cx(s.page, s.pageStudio)}>
         <Studio project={project} models={models} lastSettings={lastSettings} storyId={view === 'chat' ? storyId : null} canDelete={canDelete} />
       </div>
     );
@@ -459,9 +459,9 @@ function Studio({ project, models, lastSettings, storyId, canDelete = true }) {
           </span>
           <span className={s.briefHeading}>
             <span id={`${uid}-brief`} className={s.briefTitle}>
-              Creative Direction
+              Story brief
             </span>
-            <span className={s.briefSub}>Select the genre, style, and tone.</span>
+            <span className={s.briefSub}>What Cinemor follows when it writes.</span>
           </span>
           <span className={s.briefToggleHint}>{briefOpen ? 'Hide' : 'Show'}</span>
           <IconChevronDown width={18} height={18} className={s.briefChevron} aria-hidden="true" />
@@ -474,20 +474,20 @@ function Studio({ project, models, lastSettings, storyId, canDelete = true }) {
       {/* ---------------------------------------------------------------- the chat */}
       <section ref={chatRef} className={s.chat} aria-label="Story chat">
         <div className={s.chatHead}>
-          <label className={s.modelPick}>
-            <span className="cm-sr-only">AI model</span>
-            <select value={settings.model} onChange={(event) => change({ model: event.target.value })} disabled={Boolean(busy)}>
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-            <IconChevronDown width={16} height={16} aria-hidden="true" />
-          </label>
-          <p className={s.chatTitle} title={story?.title}>
-            {story ? story.title : storyId && !loadError ? 'Opening chat...' : 'New story'}
-          </p>
+          <div className={s.modelPick}>
+            <Picker icon={IconSparkles} label="Model" value={settings.model} options={models.map((m) => ({ value: m.id, label: m.name }))} onChange={(v) => change({ model: v })} disabled={Boolean(busy)} />
+          </div>
+          <div className={s.chatTitleBox}>
+            <p className={s.chatTitle} title={story?.title}>
+              {story ? story.title : storyId && !loadError ? 'Opening chat...' : 'New story'}
+            </p>
+            <p className={s.chatSub}>
+              Story ·{' '}
+              <Link to={`/dashboard/projects/${project.id}`} className={s.chatSubLink} title="Back to Project">
+                {project.title}
+              </Link>
+            </p>
+          </div>
           <div className={s.chatActions}>
             <button type="button" className={s.pill} onClick={() => setPanel('history')} disabled={Boolean(busy)} aria-label="Chats">
               <IconChats width={16} height={16} /> <span className={s.pillText}>Chats</span>
@@ -498,7 +498,7 @@ function Studio({ project, models, lastSettings, storyId, canDelete = true }) {
             {story && (
               <>
                 <button type="button" className={s.pill} onClick={() => navigate(editorPath(project.id, story.id))} disabled={Boolean(busy)} aria-label="Edit Story">
-                  <IconPencil width={16} height={16} /> <span className={s.pillText}>Edit</span>
+                  <IconPencil width={16} height={16} /> <span className={s.pillText}>Edit story</span>
                 </button>
                 <button type="button" className={s.pill} onClick={() => exportStory(story)} aria-label="Export">
                   <IconExport width={16} height={16} /> <span className={s.pillText}>Export</span>
@@ -522,7 +522,7 @@ function Studio({ project, models, lastSettings, storyId, canDelete = true }) {
             <div className={s.hero}>
               <CinemorOrb className={s.orb} />
               <h2 className={s.heroTitle}>Ready to create your story?</h2>
-              <p className={s.heroText}>Choose the creative direction, then describe your story idea below. Everything you say here is saved with the story.</p>
+              <p className={s.heroText}>Fill in the story brief, then describe your story idea below. Everything you say here is saved with the story.</p>
             </div>
           ) : (
             <ol className={s.thread} aria-label="Chat messages">
@@ -780,7 +780,7 @@ function AiMessage({ story, message, latest, onEdit, onExport, onRestore }) {
   if (!version) return null;
   const line = (ANSWER_LINES[version.reason] || (() => 'Here is the story.'))(version.no === 1);
   return (
-    <div className={s.aiRow}>
+    <div className={cx(s.aiRow, s.aiDoc)}>
       <CinemorOrb size="sm" />
       <div className={s.aiBody}>
         <p className={s.aiName}>
