@@ -10,6 +10,7 @@ from app.clients.openrouter_client import OpenRouterClient
 from app.llm.model_service import ModelService
 from app.models.character_profile import CharacterProfile
 from app.models.story_board import StoryBoard
+from app.database.session import release_db_connection
 
 logger = logging.getLogger(__name__)
 
@@ -218,6 +219,7 @@ class CharacterProfileGenerationService:
             raise
 
         try:
+            release_db_connection(self.db)  # give the DB connection back while the AI works
             raw_response = await self.llm_client.generate(
                 model_id=selected_model.id,
                 system_prompt=prompt,

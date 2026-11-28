@@ -9,7 +9,8 @@ from app.api.dependencies.auth import (
 )
 from app.core.config import settings
 from app.database.session import get_db
-from app.core.rate_limit import rate_limit
+from app.core import rate_limit as limits
+from app.core.rate_limit import client_ip, rate_limit
 from app.schemas.auth import (
     AcceptEmployeeInvitationRequest,
     AccountTypeRequest,
@@ -41,6 +42,18 @@ router = APIRouter(
 # ============================================================
 # Cookie Helpers
 # ============================================================
+
+def _limit_emails_to(email) -> None:
+    """
+    At most EMAILS_PER_ADDRESS_PER_HOUR emails to one address (sign-up confirmation, resend, password reset), so
+    nobody can flood someone's inbox through Cinemor. Counted per address, never per IP, so it does not affect
+    other people on the same network.
+    """
+    limits.hit(
+        "emails-to", str(email).strip().lower(),
+        limit=settings.EMAILS_PER_ADDRESS_PER_HOUR, window_seconds=3600,
+    )
+
 
 def _set_refresh_cookie(
     response: Response,
@@ -96,7 +109,10 @@ def _clear_refresh_cookie(
 
 @router.post(
     "/register/individual",
-    dependencies=[Depends(rate_limit(limit=5, window_seconds=60))],
+    dependencies=[
+        Depends(rate_limit(limit=settings.SIGNUPS_PER_IP_PER_MINUTE, window_seconds=60, scope="signup-ip-minute")),
+        Depends(rate_limit(limit=settings.SIGNUPS_PER_IP_PER_HOUR, window_seconds=3600, scope="signup-ip-hour")),
+    ],
     status_code=status.HTTP_201_CREATED,
 )
 def register_individual(
@@ -112,6 +128,8 @@ def register_individual(
         password
         confirm_password
     """
+
+    _limit_emails_to(request.email)
 
     service = AuthService(db)
 
@@ -132,7 +150,10 @@ def register_individual(
 
 @router.post(
     "/register/organization",
-    dependencies=[Depends(rate_limit(limit=5, window_seconds=60))],
+    dependencies=[
+        Depends(rate_limit(limit=settings.SIGNUPS_PER_IP_PER_MINUTE, window_seconds=60, scope="signup-ip-minute")),
+        Depends(rate_limit(limit=settings.SIGNUPS_PER_IP_PER_HOUR, window_seconds=3600, scope="signup-ip-hour")),
+    ],
     status_code=status.HTTP_201_CREATED,
 )
 def register_organization(
@@ -151,6 +172,8 @@ def register_organization(
     The first user becomes the organization administrator.
     """
 
+    _limit_emails_to(request.email)
+
     service = AuthService(db)
 
     result = service.register_organization(
@@ -168,7 +191,7 @@ def register_organization(
 
 @router.post(
     "/verify-email",
-    dependencies=[Depends(rate_limit(limit=20, window_seconds=60))],
+    dependencies=[Depends(rate_limit(limit=60, window_seconds=60))],
 )
 def verify_email(
     request: VerifyEmailRequest,
@@ -181,13 +204,15 @@ def verify_email(
 
 @router.post(
     "/resend-verification",
-    dependencies=[Depends(rate_limit(limit=3, window_seconds=60))],
+    dependencies=[Depends(rate_limit(limit=30, window_seconds=60, scope="email-ip"))],
 )
 def resend_verification(
     request: ResendVerificationRequest,
     db: Session = Depends(get_db),
 ):
     """Send a fresh confirmation link. Always answers the same way."""
+
+    _limit_emails_to(request.email)
 
     return AuthService(db).resend_verification(email=request.email)
 
@@ -198,7 +223,8 @@ def resend_verification(
 
 @router.post(
     "/login",
-    dependencies=[Depends(rate_limit(limit=10, window_seconds=60))],
+    # flood guard only (an Argon2 check per request costs CPU); real limits are inside
+    dependencies=[Depends(rate_limit(limit=300, window_seconds=60, scope="login-ip"))],
 )
 def login(
     request: LoginRequest,
@@ -214,20 +240,35 @@ def login(
     The refresh token is stored inside an HTTP-only cookie.
     """
 
+    ip = client_ip(http_request)
+    email = str(request.email).strip().lower()
+
+    # Like large SaaS sign-in services: only FAILED logins count against an IP (so a whole college or office on
+    # one Wi-Fi can sign in), plus a per-account-per-IP cap. The account lockout (MAX_LOGIN_ATTEMPTS) still applies.
+    limits.check(
+        "login-failed-ip", ip,
+        limit=settings.LOGIN_FAILURES_PER_IP_PER_DAY, window_seconds=24 * 3600,
+    )
+    limits.hit(
+        "login-account-ip", f"{ip}|{email}",
+        limit=settings.LOGIN_ATTEMPTS_PER_ACCOUNT_IP_PER_MINUTE, window_seconds=60,
+    )
+
     service = AuthService(db)
 
-    result = service.login(
-        email=request.email,
-        password=request.password,
-        user_agent=http_request.headers.get(
-            "user-agent"
-        ),
-        ip_address=(
-            http_request.client.host
-            if http_request.client
-            else None
-        ),
-    )
+    try:
+        result = service.login(
+            email=request.email,
+            password=request.password,
+            user_agent=http_request.headers.get(
+                "user-agent"
+            ),
+            ip_address=ip,
+        )
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            limits.record("login-failed-ip", ip)
+        raise
 
     refresh_token = result.pop(
         "refresh_token"
@@ -248,7 +289,7 @@ def login(
 
 @router.post(
     "/oauth/supabase",
-    dependencies=[Depends(rate_limit(limit=10, window_seconds=60))],
+    dependencies=[Depends(rate_limit(limit=60, window_seconds=60))],
 )
 def login_with_supabase(
     request: SupabaseOAuthRequest,
@@ -340,12 +381,14 @@ def set_account_type(
 
 @router.post(
     "/forgot-password",
-    dependencies=[Depends(rate_limit(limit=5, window_seconds=60))],
+    dependencies=[Depends(rate_limit(limit=30, window_seconds=60, scope="email-ip"))],
 )
 def forgot_password(
     request: ForgotPasswordRequest,
     db: Session = Depends(get_db),
 ):
+    _limit_emails_to(request.email)
+
     service = AuthService(db)
 
     return service.forgot_password(
@@ -355,7 +398,7 @@ def forgot_password(
 
 @router.post(
     "/reset-password",
-    dependencies=[Depends(rate_limit(limit=10, window_seconds=60))],
+    dependencies=[Depends(rate_limit(limit=30, window_seconds=60))],
 )
 def reset_password(
     request: ResetPasswordRequest,
@@ -644,7 +687,7 @@ def revoke_employee_invitation(
 
 @router.post(
     "/invitations/accept",
-    dependencies=[Depends(rate_limit(limit=10, window_seconds=60))],
+    dependencies=[Depends(rate_limit(limit=30, window_seconds=60))],
     status_code=status.HTTP_201_CREATED,
 )
 def accept_employee_invitation(
@@ -731,11 +774,7 @@ def refresh_access_token(
         user_agent=request.headers.get(
             "user-agent"
         ),
-        ip_address=(
-            request.client.host
-            if request.client
-            else None
-        ),
+        ip_address=client_ip(request),
     )
 
     new_refresh_token = result.pop(

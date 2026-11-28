@@ -17,6 +17,7 @@ from app.repositories.character_master_image_repository import (
 from app.services.character_master_image_storage import (
     CharacterMasterImageStorage,
 )
+from app.database.session import release_db_connection
 
 
 class CharacterMasterImageService:
@@ -205,6 +206,7 @@ Generate the image only, with no explanatory response.
         saved_storage_key = None
 
         try:
+            release_db_connection(self.db)  # give the DB connection back while the AI works
             image_bytes, provider_mime_type = (
                 await self.image_client.generate_image(
                     model_id=selected_model,

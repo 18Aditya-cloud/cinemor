@@ -15,11 +15,14 @@
  *   - GET /api/auth/me says who is signed in; toUser() turns it into the { email, accountType, ... } the pages use.
  */
 
-const API_URL = (import.meta.env?.VITE_API_URL || import.meta.env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
+// VITE_API_URL="/" (recommended in production): the backend is reached through this site's own domain (Vercel
+// rewrites /api/* to it), so the login cookie is first-party and survives a reload in every browser.
+const API_SETTING = (import.meta.env?.VITE_API_URL || import.meta.env?.VITE_API_BASE_URL || '').trim();
+const API_URL = API_SETTING.replace(/\/$/, '');
 const SUPABASE_URL = (import.meta.env?.VITE_SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_KEY = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env?.VITE_SUPABASE_ANON_KEY || '';
 
-export const isBackendConnected = Boolean(API_URL);
+export const isBackendConnected = Boolean(API_SETTING);
 
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -131,7 +134,11 @@ async function send(path, { method = 'GET', body, token, as = 'json' } = {}) {
 export function refreshSession() {
   if (!isBackendConnected) return Promise.resolve(false);
   if (!refreshing) {
-    refreshing = send('/api/auth/refresh', { method: 'POST' })
+    // One refresh at a time across ALL open tabs (the refresh token changes on every use): a second tab waits for
+    // the first, then sends the new cookie. Browsers without Web Locks fall back to this tab only.
+    const call = () => send('/api/auth/refresh', { method: 'POST' });
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : null;
+    refreshing = (locks?.request ? locks.request('cinemor-auth-refresh', call) : call())
       .then((data) => {
         accessToken = data?.access_token || null;
         return Boolean(accessToken);

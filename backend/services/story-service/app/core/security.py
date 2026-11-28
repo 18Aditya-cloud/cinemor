@@ -112,6 +112,7 @@ def create_access_token(
     user_id: int,
     role: str | None = None,
     organization_id: int | None = None,
+    actor_id: int | None = None,
 ) -> str:
     """
     Create a short-lived RS256 JWT access token.
@@ -161,6 +162,10 @@ def create_access_token(
 
     if organization_id is not None:
         payload["organization_id"] = organization_id
+
+    # internal requests made for someone else (employee work on an organization project): who really acted
+    if actor_id is not None:
+        payload["act"] = str(actor_id)
 
     return jwt.encode(
         payload,

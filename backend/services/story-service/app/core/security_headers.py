@@ -14,6 +14,9 @@ from __future__ import annotations
 from app.core.config import settings
 
 _ALWAYS = [
+    # API answers are per person: never kept by a browser cache or a CDN in front of the API (a route that sets
+    # its own Cache-Control keeps it)
+    (b"cache-control", b"no-store"),
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
     (b"referrer-policy", b"no-referrer"),

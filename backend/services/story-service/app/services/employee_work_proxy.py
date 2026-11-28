@@ -38,13 +38,15 @@ async def forward_to_workspace(
     individual_project_id: int,
     owner_user_id: int,
     subpath: str,
+    acting_user_id: int | None = None,
     project_id: int | None = None,
 ) -> Response:
     path = f"/api/individual/projects/{individual_project_id}"
     if subpath.strip("/"):
         path += "/" + subpath.strip("/")
 
-    token = create_access_token(user_id=owner_user_id)
+    # the inner request runs as the workspace owner; "act" names the employee, so per-person limits count them
+    token = create_access_token(user_id=owner_user_id, actor_id=acting_user_id)
     headers = [
         (key.encode("latin-1"), value.encode("latin-1"))
         for key, value in request.headers.items()

@@ -217,11 +217,13 @@ async def project_work(project_id: int, request: Request, current_user: CurrentU
         raise _fail(exc) from exc
     individual_project_id = workspace.individual_project_id
     owner_user_id = workspace.owner_user_id
+    acting_user_id = current_user.id
     db.close()  # the inner request opens its own session
     return await forward_to_workspace(
         request,
         individual_project_id=individual_project_id,
         owner_user_id=owner_user_id,
+        acting_user_id=acting_user_id,
         subpath=subpath,
         project_id=project_id,
     )

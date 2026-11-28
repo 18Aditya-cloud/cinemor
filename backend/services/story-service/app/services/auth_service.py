@@ -1091,7 +1091,9 @@ class AuthService:
                 status_code=status.HTTP_423_LOCKED,
                 detail=(
                     "Account temporarily locked due to "
-                    "multiple failed login attempts."
+                    "multiple failed login attempts. "
+                    f"Try again in {settings.LOGIN_LOCKOUT_MINUTES} minutes, "
+                    "or reset your password to unlock it now."
                 ),
             )
 
@@ -1611,6 +1613,31 @@ class AuthService:
 
         now = utc_now()
 
+        if session.revoked_at is not None and self._within_rotation_grace(session, now):
+            # Two tabs (or a tab and a retry) sent the same refresh token at the same moment: one of them rotated
+            # it a few seconds ago. This is not theft, so do not end every session; give this caller its own new
+            # session, as long as the one that replaced this token is still alive.
+            successor = self.repository.get_refresh_session_by_hash(
+                session.replaced_by_token_hash
+            )
+            if (
+                successor is None
+                or successor.revoked_at is not None
+                or is_expired(successor.expires_at)
+            ):
+                # replaced and then ended (log out, password change): just ask to log in again
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Your session has ended. Please log in again.",
+                )
+            return self._issue_rotated_session(
+                user_id=session.user_id,
+                user_agent=user_agent,
+                ip_address=ip_address,
+                now=now,
+                previous=None,
+            )
+
         if session.revoked_at is not None:
 
             self.repository.revoke_all_user_refresh_sessions(
@@ -1657,8 +1684,45 @@ class AuthService:
                 detail="Invalid refresh token.",
             )
 
+        return self._issue_rotated_session(
+            user_id=session.user_id,
+            user_agent=user_agent,
+            ip_address=ip_address,
+            now=now,
+            previous=session,
+        )
+
+    # ---------------------------------------------------------
+    # Refresh helpers
+    # ---------------------------------------------------------
+
+    @staticmethod
+    def _within_rotation_grace(session, now) -> bool:
+        """True when `session` was ROTATED (not logged out / revoked) less than the grace period ago."""
+        if session.replaced_by_token_hash is None or session.revoked_at is None:
+            return False
+        revoked_at = session.revoked_at
+        if revoked_at.tzinfo is None:
+            revoked_at = revoked_at.replace(tzinfo=timezone.utc)
+        age = (now - revoked_at).total_seconds()
+        return 0 <= age <= settings.REFRESH_REUSE_GRACE_SECONDS
+
+    def _issue_rotated_session(
+        self,
+        *,
+        user_id: int,
+        user_agent: str | None,
+        ip_address: str | None,
+        now,
+        previous,
+    ) -> dict[str, Any]:
+        """
+        Check the account, then issue a new access token and a new refresh session.
+        `previous` (the session being rotated) is marked as replaced; None in the grace case.
+        """
+
         user = self.repository.get_user_by_id(
-            session.user_id
+            user_id
         )
 
         if (
@@ -1667,10 +1731,11 @@ class AuthService:
             or not user.is_email_verified
         ):
 
-            self.repository.revoke_refresh_session(
-                refresh_session=session,
-                revoked_at=now,
-            )
+            if previous is not None:
+                self.repository.revoke_refresh_session(
+                    refresh_session=previous,
+                    revoked_at=now,
+                )
 
             self.db.commit()
 
@@ -1707,11 +1772,12 @@ class AuthService:
             )
         )
 
-        self.repository.revoke_refresh_session(
-            refresh_session=session,
-            replaced_by_token_hash=new_token_hash,
-            revoked_at=now,
-        )
+        if previous is not None:
+            self.repository.revoke_refresh_session(
+                refresh_session=previous,
+                replaced_by_token_hash=new_token_hash,
+                revoked_at=now,
+            )
 
         self.db.commit()
 
@@ -2862,8 +2928,8 @@ class AuthService:
                     f"Unable to update job role '{name}'."
                 ),
             ) from exc
-            
-    
+
+
     def get_employee_invitations(
         self,
         *,

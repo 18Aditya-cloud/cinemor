@@ -50,6 +50,14 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str
 
+    # Connections this server may hold at once (per worker): DB_POOL_SIZE kept open, up to DB_MAX_OVERFLOW more
+    # when busy. Keep pool size + overflow (x workers) under your database's connection limit.
+    DB_POOL_SIZE: int = 10
+
+    DB_MAX_OVERFLOW: int = 20
+
+    DB_POOL_TIMEOUT: int = 30
+
     # ---------------------------------------------------------
     # Storage Configuration
     # ---------------------------------------------------------
@@ -149,6 +157,35 @@ class Settings(BaseSettings):
     MAX_LOGIN_ATTEMPTS: int = 5
 
     LOGIN_LOCKOUT_MINUTES: int = 15
+
+    # Per visitor IP: FAILED logins allowed in 24 hours (successful logins are never counted, so a whole college
+    # or office on one Wi-Fi can sign in). Same default as Auth0's suspicious-IP throttling.
+    LOGIN_FAILURES_PER_IP_PER_DAY: int = 100
+
+    # Per visitor IP + email: login attempts per minute (Auth0's default is 20).
+    LOGIN_ATTEMPTS_PER_ACCOUNT_IP_PER_MINUTE: int = 20
+
+    # Per visitor IP: sign-ups per minute and per hour (both sign-up routes together).
+    SIGNUPS_PER_IP_PER_MINUTE: int = 50
+
+    SIGNUPS_PER_IP_PER_HOUR: int = 300
+
+    # Per email address: emails we send to it (sign-up confirmation, resend, password reset) per hour.
+    EMAILS_PER_ADDRESS_PER_HOUR: int = 50
+
+    # A refresh token that was replaced this many seconds ago still works once more (two tabs refreshing at the
+    # same moment). Older reuse is treated as theft: every session of the account ends. Supabase uses 10.
+    REFRESH_REUSE_GRACE_SECONDS: int = 10
+
+    # ---------------------------------------------------------
+    # AI usage per person (stops one account from running up the AI bill)
+    # ---------------------------------------------------------
+
+    AI_REQUESTS_PER_MINUTE: int = 20
+
+    AI_REQUESTS_PER_DAY: int = 400
+
+    AI_VIDEO_JOBS_PER_DAY: int = 30
 
     # ---------------------------------------------------------
     # Refresh Token Cookie

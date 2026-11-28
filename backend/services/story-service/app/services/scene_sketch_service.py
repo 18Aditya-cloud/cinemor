@@ -24,6 +24,7 @@ from app.services.location_master_image_storage import (
 )
 from app.models.characters import Character
 from app.models.location import Location
+from app.database.session import release_db_connection
 
 class SceneSketchService:
     """Generate and persist scene-sketch images."""
@@ -345,6 +346,7 @@ Generate the image only.
                 storyboard_id=storyboard_id,
             )
 
+            release_db_connection(self.db)  # give the DB connection back while the AI works
             image_bytes, provider_mime_type = await self.image_client.generate_image(
                 model_id=selected_model,
                 prompt=prompt,

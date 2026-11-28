@@ -3,6 +3,9 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 import json
 from fastapi.responses import FileResponse, Response
+
+from app.core.config import settings
+from app.core.rate_limit import rate_limit
 from pathlib import Path
 from app.api.dependencies.auth import CurrentUser
 from app.database.session import get_db
@@ -148,6 +151,19 @@ router = APIRouter(
     prefix="/api/individual",
     tags=["Individual"],
 )
+
+# ------------------------------------------------------------
+# AI usage per person (rate_limit counts the signed-in person; an employee working on an organization project is
+# counted as themselves, see app/core/rate_limit.py). All AI routes share one budget per minute and per day;
+# video jobs also have their own daily budget.
+# ------------------------------------------------------------
+_AI = [
+    Depends(rate_limit(limit=settings.AI_REQUESTS_PER_MINUTE, window_seconds=60, scope="ai-minute")),
+    Depends(rate_limit(limit=settings.AI_REQUESTS_PER_DAY, window_seconds=24 * 3600, scope="ai-day")),
+]
+_AI_VIDEO = _AI + [
+    Depends(rate_limit(limit=settings.AI_VIDEO_JOBS_PER_DAY, window_seconds=24 * 3600, scope="ai-video-day")),
+]
 
 
 # ============================================================
@@ -411,6 +427,7 @@ def delete_project(
 
 @router.post(
     "/projects/{project_id}/stories/generate",
+    dependencies=_AI,
     response_model=StoryResponse,
     status_code=status.HTTP_200_OK,
 )
@@ -768,6 +785,7 @@ async def update_project_story(
 
 @router.post(
     "/projects/{project_id}/stories/{story_id}/ai-edit",
+    dependencies=_AI,
     response_model=StoryAIEditPreviewResponse,
     status_code=status.HTTP_200_OK,
 )
@@ -1111,6 +1129,7 @@ async def upload_project_story(
 
 @router.post(
     "/projects/{project_id}/stories/{story_id}/storyboard",
+    dependencies=_AI,
     response_model=StoryboardResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -1900,6 +1919,7 @@ def get_storyboard_characters_for_profiles(
 
 @router.post(
     "/projects/{project_id}/stories/{story_id}/characters/{character_id}/profile",
+    dependencies=_AI,
     response_model=CharacterProfileResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -2155,6 +2175,7 @@ def validate_character_image_context(
 @router.post(
     "/projects/{project_id}/stories/{story_id}/characters/"
     "{character_id}/master-image",
+    dependencies=_AI,
     response_model=CharacterMasterImageResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -2376,6 +2397,7 @@ def validate_location_image_context(
 
 @router.post(
     "/projects/{project_id}/stories/{story_id}/locations/{location_id}/profile",
+    dependencies=_AI,
     response_model=LocationProfileResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -2547,6 +2569,7 @@ def get_storyboard_locations_for_profiles(
 
 @router.post(
     "/projects/{project_id}/stories/{story_id}/locations/{location_id}/master-image",
+    dependencies=_AI,
     response_model=LocationMasterImageResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -2807,6 +2830,7 @@ def get_storyboard_scenes_for_sketches(
 
 @router.post(
     "/projects/{project_id}/stories/{story_id}/scenes/{scene_id}/sketches/auto",
+    dependencies=_AI,
     status_code=status.HTTP_201_CREATED,
 )
 async def generate_scene_sketches_automatically(
@@ -2859,6 +2883,7 @@ async def generate_scene_sketches_automatically(
 
 @router.post(
     "/projects/{project_id}/stories/{story_id}/scenes/{scene_id}/sketches",
+    dependencies=_AI,
     response_model=SceneSketchResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -3131,6 +3156,7 @@ def _run_video_generation_background(job_id: int) -> None:
 
 @router.post(
     "/projects/{project_id}/stories/{story_id}/video-generation",
+    dependencies=_AI_VIDEO,
     response_model=VideoGenerationJobResponse,
     status_code=status.HTTP_202_ACCEPTED,
 )
@@ -3374,6 +3400,7 @@ def assemble_story_video(
         raise HTTPException(
             status_code=400,
             detail="Provide unique scene_ids in the desired order",
+            dependencies=_AI,
         )
 
     scenes = (

@@ -13,6 +13,7 @@ from app.repositories.storyboard_entity_repository import (
     StoryboardEntityRepository,
 )
 from app.prompts.storyboard_prompt_loader import build_storyboard_prompt
+from app.database.session import release_db_connection
 
 
 class StoryboardGenerationError(Exception):
@@ -76,6 +77,7 @@ class StoryboardService:
 
             prompt = build_storyboard_prompt(story_content)
 
+            release_db_connection(self.db)  # give the DB connection back while the AI works
             raw_response = await self.llm_client.generate(
                 model_id=selected_model_id,
                 system_prompt=(

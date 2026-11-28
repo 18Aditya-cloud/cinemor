@@ -12,9 +12,6 @@ Command:
 import sys
 from pathlib import Path
 
-from fastapi.middleware.cors import CORSMiddleware
-
-
 # ============================================================
 # Backend Paths
 # ============================================================
@@ -46,38 +43,9 @@ from app.main import app  # noqa: E402
 # CORS
 # ============================================================
 #
-# The frontend runs through Vite during development.
-# Both localhost and 127.0.0.1 are supported because browsers
-# treat them as different origins.
+# Configured once, in app/main.py (from CORS_ALLOW_ORIGINS), so it is the same
+# whether the server is started as main:app or app.main:app.
 #
-# Credentials are enabled because Cinemor uses an HttpOnly
-# refresh-token cookie.
-#
-
-from app.core.config import settings as _settings  # noqa: E402
-
-app.add_middleware(
-    CORSMiddleware,
-    # Origins come from the CORS_ALLOW_ORIGINS env var in production.
-    # Never use "*" together with allow_credentials=True.
-    allow_origins=_settings.cors_origins,
-    allow_credentials=True,
-    allow_methods=[
-        "GET",
-        "POST",
-        "PUT",
-        "PATCH",
-        "DELETE",
-        "OPTIONS",
-    ],
-    allow_headers=[
-        "Accept",
-        "Authorization",
-        "Content-Type",
-        "Origin",
-        "X-Requested-With",
-    ],
-)
 
 
 # ============================================================

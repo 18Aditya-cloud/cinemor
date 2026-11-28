@@ -20,6 +20,7 @@ from app.schemas.story_ai_edit_preview_response import (
 from app.repositories.story_edit_history_repository import (
     StoryEditHistoryRepository,
 )
+from app.database.session import release_db_connection
 
 
 class StoryService:
@@ -86,6 +87,7 @@ class StoryService:
             request
         )
 
+        release_db_connection(self.db)  # give the DB connection back while the AI works
         raw_outline = await self.llm_client.generate(
             model_id=selected_model.id,
             system_prompt=outline_system_prompt,
@@ -121,6 +123,7 @@ class StoryService:
             outline,
         )
 
+        release_db_connection(self.db)  # give the DB connection back while the AI works
         raw_story = await self.llm_client.generate(
             model_id=selected_model.id,
             system_prompt=story_system_prompt,
@@ -370,6 +373,7 @@ User's Editing Instruction:
 Return the complete revised story as JSON.
 """
 
+        release_db_connection(self.db)  # give the DB connection back while the AI works
         raw_response = await self.llm_client.generate(
             model_id=story.model_id or "qwen/qwen3-30b-a3b",
             system_prompt=system_prompt,

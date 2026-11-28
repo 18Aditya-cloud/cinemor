@@ -35,14 +35,15 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.DEBUG else None,
 )
 
+# Browsers on these origins may call the API (CORS_ALLOW_ORIGINS, comma separated). With the frontend proxying
+# /api through its own domain (recommended, see DEPLOY-SECURITY.md) every call is same-origin and this list only
+# matters for local development. Never "*" together with credentials.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://cinemor.vercel.app",
-    ],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Accept", "Authorization", "Content-Type", "Origin", "X-Requested-With"],
 )
 
 # Recent activity: remember who is acting, and log organization changes as they are saved
@@ -58,6 +59,25 @@ async def not_found_as_404(request: Request, exc: ValueError):
     if "not found" in message.lower():
         return JSONResponse(status_code=404, content={"detail": message})
     raise exc
+
+
+@app.on_event("startup")
+def warn_about_risky_settings() -> None:
+    """Settings that work on a laptop but break or weaken a public deployment: say so in the logs at start."""
+    import logging
+
+    log = logging.getLogger("cinemor.startup")
+    if settings.EMAIL_PROVIDER == "resend" and settings.EMAIL_FROM.lower().endswith("@resend.dev"):
+        log.warning(
+            "EMAIL_FROM is a resend.dev address: Resend delivers it ONLY to your own Resend account email, so "
+            "nobody else receives confirmation or reset emails. Verify your domain in Resend and change EMAIL_FROM."
+        )
+    if settings.TESTING_MODE:
+        log.warning("TESTING_MODE is on: every rate limit is 10x looser. Turn it off for the public launch.")
+    if settings.DEBUG:
+        log.warning("DEBUG is on: /docs is public and errors show details. Turn it off in production.")
+    if not settings.REFRESH_COOKIE_SECURE:
+        log.warning("REFRESH_COOKIE_SECURE is off: only acceptable on http://localhost.")
 
 
 @app.on_event("startup")
