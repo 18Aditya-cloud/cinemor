@@ -192,7 +192,7 @@ function Studio({ projectId, stories, boards, storyId, sceneNo, onPickStory, onO
           </button>
         </div>
       )}
-      <section className={cs.castSection} aria-labelledby="sk-scenes">
+      <section data-tour="sketch-scenes" className={cs.castSection} aria-labelledby="sk-scenes">
         <div className={cs.sectionHead}>
           <h2 id="sk-scenes" className={cs.sectionTitle}>
             Scenes <span className={cs.count}>{scenes.length}</span>
@@ -443,7 +443,7 @@ function Workspace({ projectId, storyId, scene, scenes, record, records, charact
         </section>
 
         {/* ---------------------------------------------------------------- middle: the sketch */}
-        <section className={cx(cs.card, s.sketchCard)} aria-labelledby={`${uid}-sketch`}>
+        <section data-tour="sketch-card" className={cx(cs.card, s.sketchCard)} aria-labelledby={`${uid}-sketch`}>
           <div className={cs.cardTop}>
             <h2 id={`${uid}-sketch`} className={cs.cardTitle}>
               Scene sketch

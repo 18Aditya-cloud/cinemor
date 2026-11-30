@@ -360,7 +360,7 @@ function Studio({ projectId, storyId, story }) {
     <>
       <div className={a.top}>
         {/* ---------------------------------------------------------------- the player */}
-        <section className={a.playerCard} aria-label="Film">
+        <section data-tour="anim-player" className={a.playerCard} aria-label="Film">
           <div className={cx(a.screenWrap, running && a.screenBusy)}>
             {running && <span className={cs.edgeGlow} aria-hidden="true" />}
             <div className={a.screen}>
@@ -410,7 +410,7 @@ function Studio({ projectId, storyId, story }) {
         </section>
 
         {/* ---------------------------------------------------------------- make it */}
-        <section className={cx(cs.card, a.controls)} aria-labelledby={`${uid}-make`}>
+        <section data-tour="anim-controls" className={cx(cs.card, a.controls)} aria-labelledby={`${uid}-make`}>
           <div>
             <h2 id={`${uid}-make`} className={cs.cardTitle}>
               Make the clips
@@ -495,7 +495,7 @@ function Studio({ projectId, storyId, story }) {
       </div>
 
       {/* ---------------------------------------------------------------- the scenes */}
-      <section className={cs.castSection} aria-labelledby={`${uid}-scenes`}>
+      <section data-tour="anim-scenes" className={cs.castSection} aria-labelledby={`${uid}-scenes`}>
         <div className={cs.sectionHead}>
           <h2 id={`${uid}-scenes`} className={cs.sectionTitle}>
             Scenes <span className={cs.count}>{scenes.length}</span>

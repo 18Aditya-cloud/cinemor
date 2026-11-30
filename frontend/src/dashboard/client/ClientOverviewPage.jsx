@@ -58,7 +58,7 @@ export default function ClientOverviewPage() {
 
       {data && projects.length > 0 && (
         <>
-          <section className={c.stats} aria-label="At a glance">
+          <section className={c.stats} aria-label="At a glance" data-tour="overview-stats">
             <div className={cx(c.card, c.stat)}>
               <p>Ongoing projects</p>
               <b>{data.counts.ongoing}</b>
@@ -79,7 +79,7 @@ export default function ClientOverviewPage() {
 
           <div className={c.overviewGrid}>
             <div>
-              <section aria-labelledby="ready-title">
+              <section aria-labelledby="ready-title" data-tour="client-ready">
                 <h2 id="ready-title" className={c.h2}>
                   Ready for you
                 </h2>
@@ -112,7 +112,7 @@ export default function ClientOverviewPage() {
                 )}
               </section>
 
-              <section className={c.section} aria-labelledby="projects-title">
+              <section className={c.section} aria-labelledby="projects-title" data-tour="client-projects">
                 <h2 id="projects-title" className={c.h2}>
                   Your projects
                 </h2>

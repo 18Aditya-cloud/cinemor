@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useRouter } from '../router/router.jsx';
 import cx from '../utils/cx.js';
-import AccentPicker from './AccentPicker.jsx';
+import GuideButton from './guide/GuideButton.jsx';
+import { GuideProvider } from './guide/GuideContext.jsx';
 import Sidebar, { NAV } from './Sidebar.jsx';
 import { useWorkspace } from './WorkspaceContext.jsx';
 import logoUrl from '../assets/images/cinemor-logo.png';
@@ -62,6 +63,7 @@ export default function DashboardLayout({ children, nav, home, settingsTo }) {
   }, [drawer]);
 
   return (
+    <GuideProvider home={home || '/organization'}>
     <div className={cx(styles.shell, collapsed && styles.collapsed)}>
       <a className={styles.skip} href="#dash-main" onClick={(e) => { e.preventDefault(); mainRef.current?.focus(); }}>
         Skip to content
@@ -75,20 +77,21 @@ export default function DashboardLayout({ children, nav, home, settingsTo }) {
             <IconMenu width={20} height={20} />
           </button>
           <img className={styles.phoneLogo} src={logoUrl} width={26} height={26} alt="" />
+          <GuideButton compact />
         </div>
         <TopBar nav={nav || NAV} path={path} />
         <main id="dash-main" ref={mainRef} tabIndex={-1} className={styles.main}>
           {children}
         </main>
       </div>
-      <AccentPicker />
     </div>
+    </GuideProvider>
   );
 }
 
 /**
  * The bar across the top of the page: where you are (the menu section and the page) on the left, and whose
- * workspace this is on the right.
+ * workspace this is on the right, with the User Guide button beside it.
  */
 function TopBar({ nav = [], path }) {
   const { organizationName, displayName, roleLabel } = useWorkspace();
@@ -130,12 +133,15 @@ function TopBar({ nav = [], path }) {
           </>
         ) : null}
       </nav>
-      <div className={styles.workspace}>
-        <span className={styles.wsAvatar} aria-hidden="true">
-          {initials}
-        </span>
-        <span className={styles.wsName}>{name}</span>
-        {roleLabel && <span className={styles.wsRole}>{roleLabel}</span>}
+      <div className={styles.topRight}>
+        <GuideButton />
+        <div className={styles.workspace}>
+          <span className={styles.wsAvatar} aria-hidden="true">
+            {initials}
+          </span>
+          <span className={styles.wsName}>{name}</span>
+          {roleLabel && <span className={styles.wsRole}>{roleLabel}</span>}
+        </div>
       </div>
     </header>
   );

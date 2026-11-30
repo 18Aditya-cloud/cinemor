@@ -452,7 +452,7 @@ function Studio({ project, models, lastSettings, storyId, canDelete = true }) {
   return (
     <div className={s.studio}>
       {/* ---------------------------------------------------------------- the brief */}
-      <section className={cx(s.brief, briefOpen && s.briefOpen)} aria-labelledby={`${uid}-brief`}>
+      <section data-tour="story-brief" className={cx(s.brief, briefOpen && s.briefOpen)} aria-labelledby={`${uid}-brief`}>
         <button type="button" className={s.briefToggle} aria-expanded={briefOpen} onClick={() => setBriefOpen((o) => !o)}>
           <span className={s.briefIcon} aria-hidden="true">
             <IconBookOpen width={19} height={19} />
@@ -474,7 +474,7 @@ function Studio({ project, models, lastSettings, storyId, canDelete = true }) {
       {/* ---------------------------------------------------------------- the chat */}
       <section ref={chatRef} className={s.chat} aria-label="Story chat">
         <div className={s.chatHead}>
-          <div className={s.modelPick}>
+          <div data-tour="story-model" className={s.modelPick}>
             <Picker icon={IconSparkles} label="Model" value={settings.model} options={models.map((m) => ({ value: m.id, label: m.name }))} onChange={(v) => change({ model: v })} disabled={Boolean(busy)} />
           </div>
           <div className={s.chatTitleBox}>
@@ -488,7 +488,7 @@ function Studio({ project, models, lastSettings, storyId, canDelete = true }) {
               </Link>
             </p>
           </div>
-          <div className={s.chatActions}>
+          <div data-tour="story-actions" className={s.chatActions}>
             <button type="button" className={s.pill} onClick={() => setPanel('history')} disabled={Boolean(busy)} aria-label="Chats">
               <IconChats width={16} height={16} /> <span className={s.pillText}>Chats</span>
             </button>
@@ -564,7 +564,7 @@ function Studio({ project, models, lastSettings, storyId, canDelete = true }) {
           )}
         </div>
 
-        <div className={s.composerWrap}>
+        <div data-tour="story-composer" className={s.composerWrap}>
           {error && (
             <p className={s.error} role="alert">
               {error}

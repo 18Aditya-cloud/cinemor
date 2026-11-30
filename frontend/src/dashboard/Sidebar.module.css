@@ -190,11 +190,14 @@
 
 /* ------------------------------------------------------------------ the menu panel */
 .panel {
+  --panel-slide: 0.42s;
+
   display: flex;
   flex-direction: column;
   width: 252px;
   min-height: 0;
   padding: 16px 14px 14px;
+  overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-right: 0;
   border-radius: 20px 0 0 20px;
@@ -202,9 +205,40 @@
   -webkit-backdrop-filter: blur(26px) saturate(1.4);
   backdrop-filter: blur(26px) saturate(1.4);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  opacity: 1;
+  visibility: visible;
+  /* opening: the panel widens and its contents glide in from the left */
+  transition:
+    width var(--panel-slide) var(--cm-ease),
+    padding var(--panel-slide) var(--cm-ease),
+    opacity 0.3s ease,
+    border-color var(--panel-slide) ease,
+    visibility 0s;
 }
+/* the contents keep their width while the panel narrows or widens, so they slide instead of squeezing */
+.panel > * {
+  min-width: 224px;
+  transition: transform var(--panel-slide) var(--cm-ease), opacity 0.3s ease;
+}
+/* tucked away: the panel slides shut to nothing; hidden (and out of the Tab order) once the slide has finished */
 .collapsed .panel {
-  display: none;
+  width: 0;
+  padding-right: 0;
+  padding-left: 0;
+  border-color: transparent;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    width var(--panel-slide) var(--cm-ease),
+    padding var(--panel-slide) var(--cm-ease),
+    opacity 0.3s ease 0.08s,
+    border-color var(--panel-slide) ease,
+    visibility 0s linear var(--panel-slide);
+}
+.collapsed .panel > * {
+  transform: translateX(-28px);
+  opacity: 0;
 }
 .panelHead {
   display: flex;
@@ -469,8 +503,18 @@
     transform: none;
     box-shadow: 30px 0 80px -30px rgba(0, 0, 0, 0.6);
   }
+  /* on phones the whole menu is a drawer: the panel is always open inside it */
   .collapsed .panel {
-    display: flex;
+    width: min(252px, calc(86vw - 72px));
+    padding: 16px 14px 14px;
+    border-color: rgba(255, 255, 255, 0.08);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .collapsed .panel > * {
+    transform: none;
+    opacity: 1;
   }
   .collapsed .railButton.railOnly,
   .railNav {
@@ -497,7 +541,10 @@
 @media (prefers-reduced-motion: reduce) {
   .sidebar,
   .link,
-  .railButton {
+  .railButton,
+  .panel,
+  .collapsed .panel,
+  .panel > * {
     transition: none;
   }
   .railTip,

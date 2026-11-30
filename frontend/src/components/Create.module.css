@@ -1,0 +1,40 @@
+/*
+ * The "Create your story" button wears the same colours as the Log in button (pages/AuthPage.module.css, .submit):
+ * one calm purple-to-indigo gradient and a purple glow. Its size, pill shape and hover effects stay GlowButton's.
+ * Two classes, so these win over GlowButton's own rules.
+ */
+.cta.cta {
+  animation: ctaBreathe 3.6s ease-in-out infinite;
+  box-shadow:
+    0 14px 34px -14px #7c3aed,
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.cta.cta > span:first-child {
+  background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+  background-size: 100% 100%;
+}
+.cta.cta:hover:not(:disabled) {
+  box-shadow:
+    0 18px 44px -12px #7c3aed,
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+@keyframes ctaBreathe {
+  0%,
+  100% {
+    box-shadow:
+      0 14px 34px -14px #7c3aed,
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+  50% {
+    box-shadow:
+      0 16px 46px -10px #7c3aed,
+      inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta.cta {
+    animation: none;
+  }
+}

@@ -183,7 +183,7 @@ function Studio({ projectId, stories, boards, storyId, characterKey, onPickStory
           </button>
         </div>
       )}
-      <section className={s.castSection} aria-labelledby="cs-cast">
+      <section data-tour="studio-cast" className={s.castSection} aria-labelledby="cs-cast">
         <div className={s.sectionHead}>
           <h2 id="cs-cast" className={s.sectionTitle}>
             Characters <span className={s.count}>{characters.length}</span>
@@ -386,7 +386,7 @@ function CharacterDetail({ projectId, storyId, character, record, cast, records,
 
       <div className={s.workbench}>
         {/* ---------------------------------------------------------------- left: the look */}
-        <section className={cx(s.card, s.lookCard)} aria-labelledby={`${uid}-look`}>
+        <section data-tour="studio-profile" className={cx(s.card, s.lookCard)} aria-labelledby={`${uid}-look`}>
           <div className={s.who}>
             <span className={s.whoInitials} aria-hidden="true">
               {initials(character.name)}
@@ -469,7 +469,7 @@ function CharacterDetail({ projectId, storyId, character, record, cast, records,
         />
 
         {/* ---------------------------------------------------------------- right: the identity */}
-        <section className={cx(s.card, s.identityCard)} aria-labelledby={`${uid}-identity`} aria-busy={makingProfile || undefined}>
+        <section data-tour="studio-identity" className={cx(s.card, s.identityCard)} aria-labelledby={`${uid}-identity`} aria-busy={makingProfile || undefined}>
           <div>
             <h2 id={`${uid}-identity`} className={s.cardTitle}>
               Identity
@@ -600,7 +600,7 @@ function MasterImage({ projectId, storyId, character, record, profile, ensurePro
   const busy = Boolean(run);
   const pct = useRunPercent(run);
   return (
-    <section className={cx(s.card, s.imageCard)} aria-labelledby={`${uid}-image`}>
+    <section data-tour="studio-image" className={cx(s.card, s.imageCard)} aria-labelledby={`${uid}-image`}>
       <h2 id={`${uid}-image`} className={s.srOnly}>
         Master image
       </h2>

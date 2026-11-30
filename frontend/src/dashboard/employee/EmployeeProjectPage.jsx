@@ -257,7 +257,7 @@ export default function EmployeeProjectPage({ projectId }) {
         <div className={e.projectMain}>
           {/* ------------------------------------------------------------------ ready for you */}
           {tasks.length > 0 && (
-            <section aria-labelledby="emp-ready">
+            <section data-tour="emp-ready" aria-labelledby="emp-ready">
               <h2 id="emp-ready" className={e.groupTitle}>
                 Ready for you <span className={e.groupCount}>{tasks.length}</span>
               </h2>
@@ -275,7 +275,7 @@ export default function EmployeeProjectPage({ projectId }) {
           )}
 
           {/* ------------------------------------------------------------------ all stories */}
-          <section className={tasks.length ? e.section : undefined} aria-labelledby="emp-stories">
+          <section data-tour="emp-stories" className={tasks.length ? e.section : undefined} aria-labelledby="emp-stories">
             <h2 id="emp-stories" className={e.groupTitle}>
               All stories
             </h2>
@@ -387,7 +387,7 @@ export default function EmployeeProjectPage({ projectId }) {
         {/* ------------------------------------------------------------------ the side: who does what, and reviews */}
         <aside className={e.projectRail}>
           {project.isTeamLeader && <ClientPanel project={project} />}
-          <section className={cx(e.card, e.railCard)} aria-labelledby="emp-team">
+          <section data-tour="emp-team" className={cx(e.card, e.railCard)} aria-labelledby="emp-team">
             <h2 id="emp-team" className={e.cardTitle}>
               Who works on each stage
             </h2>

@@ -130,14 +130,14 @@ export default function OverviewPage() {
           <Button variant="secondary" icon={IconSparkles} onClick={() => navigate('/dashboard/quick-create')}>
             Quick Create
           </Button>
-          <Button icon={IconPlus} onClick={() => navigate('/dashboard/projects/new')}>
+          <Button icon={IconPlus} data-tour="create-project" onClick={() => navigate('/dashboard/projects/new')}>
             Create Project
           </Button>
         </div>
       </div>
       {error && <Notice message={error.message} onRetry={reload} />}
 
-      <ul className={o.stats} aria-label="Your work in numbers">
+      <ul className={o.stats} aria-label="Your work in numbers" data-tour="overview-stats">
         {stats.map((st) => {
           const Icon = st.icon;
           return (
@@ -156,7 +156,7 @@ export default function OverviewPage() {
       </ul>
 
       <div className={o.grid}>
-        <section className={o.card} aria-labelledby="ov-continue">
+        <section className={o.card} aria-labelledby="ov-continue" data-tour="overview-continue">
           <div className={o.cardHead}>
             <h2 id="ov-continue" className={o.cardTitle}>
               Continue production
@@ -180,7 +180,7 @@ export default function OverviewPage() {
           )}
         </section>
 
-        <section className={cx(o.card, o.quickCard)} aria-labelledby="ov-quick">
+        <section className={cx(o.card, o.quickCard)} aria-labelledby="ov-quick" data-tour="overview-quick">
           <div className={o.cardHead}>
             <h2 id="ov-quick" className={o.cardTitle}>
               Quick Create

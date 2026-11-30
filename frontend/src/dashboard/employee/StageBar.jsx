@@ -50,7 +50,7 @@ export default function StageBar({ projectId, stageKey, storyId = null }) {
   };
 
   return (
-    <div className={e.stageBar} role="region" aria-label={`${label} stage`}>
+    <div data-tour="stage-bar" className={e.stageBar} role="region" aria-label={`${label} stage`}>
       <div className={e.stageBarText}>
         <Link to={projectPath(project.id)} className={e.back} style={{ margin: 0 }}>
           <IconChevronLeft width={16} height={16} /> Workflow

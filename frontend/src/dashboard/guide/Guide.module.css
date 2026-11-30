@@ -1,0 +1,604 @@
+/*
+ * The User Guide: tour overlay (spotlight, step card, welcome and closing cards), the User Guide panel and its
+ * button. Colours come from the dashboard theme (theme.css), so it follows dark / light and the accent colour.
+ */
+
+/* ------------------------------------------------------------------ shared */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  font-family: var(--cm-font-body);
+  color: var(--cm-ink);
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.primary {
+  border: 0;
+  background: linear-gradient(135deg, var(--acc-500), var(--acc-600));
+  color: #fff;
+  box-shadow: 0 10px 24px -12px rgb(var(--acc-rgb) / 0.9);
+}
+.primary:hover {
+  filter: brightness(1.08);
+}
+.secondary {
+  border: 1px solid var(--cm-line-strong);
+  background: transparent;
+  color: var(--cm-ink);
+}
+.secondary:hover {
+  background: var(--d-fill-2);
+}
+.primary:active,
+.secondary:active {
+  transform: scale(0.97);
+}
+.small {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+}
+.link {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--cm-ink-dim);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.link:hover {
+  color: var(--cm-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.primary:focus-visible,
+.secondary:focus-visible,
+.link:focus-visible,
+.iconButton:focus-visible,
+.guideButton:focus-visible {
+  outline: 2px solid var(--acc-400);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ welcome and closing cards */
+.dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 4, 16, 0.66);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.modal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(440px, calc(100vw - 32px));
+  padding: 28px;
+  border: 1px solid var(--cm-line-strong);
+  border-radius: 22px;
+  background: var(--d-popover-bg);
+  box-shadow: var(--d-popover-shadow), 0 40px 90px -30px rgba(0, 0, 0, 0.7);
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+}
+.badge {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--acc-400), var(--acc-600));
+  color: #fff;
+  box-shadow: 0 12px 26px -12px rgb(var(--acc-rgb) / 0.9);
+}
+.badgeDone {
+  border-radius: 50%;
+  background: linear-gradient(135deg, #34d399, #059669);
+  box-shadow: 0 12px 26px -12px rgba(16, 185, 129, 0.8);
+}
+.modalTitle {
+  margin: 0 0 8px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.modalBody {
+  margin: 0 0 8px;
+  color: var(--cm-ink-dim);
+  line-height: 1.6;
+}
+.modalMeta {
+  margin: 0;
+  color: var(--cm-ink-faint);
+  font-size: 0.82rem;
+}
+.modalActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.modalActions > * {
+  flex: 1 1 150px;
+}
+
+/* ------------------------------------------------------------------ the steps: spotlight and card */
+.blocker {
+  position: absolute;
+  inset: 0;
+}
+.spot {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 3px var(--acc-400),
+    0 0 0 9px rgb(var(--acc-rgb) / 0.28),
+    0 0 0 9999px rgba(6, 4, 16, 0.66);
+  pointer-events: none;
+  transition:
+    top 0.35s var(--cm-ease),
+    left 0.35s var(--cm-ease),
+    width 0.35s var(--cm-ease),
+    height 0.35s var(--cm-ease);
+}
+.card {
+  position: fixed;
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  padding: 16px 16px 14px;
+  border: 1px solid var(--cm-line-strong);
+  border-radius: 16px;
+  background: var(--d-popover-bg);
+  box-shadow: var(--d-popover-shadow), 0 26px 60px -24px rgba(0, 0, 0, 0.7);
+  box-sizing: border-box;
+  outline: none;
+  transition:
+    top 0.35s var(--cm-ease),
+    left 0.35s var(--cm-ease);
+}
+/* phones: the card sits at the bottom of the screen */
+.sheet {
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  width: auto;
+  max-width: none;
+}
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.count {
+  color: var(--acc-400);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.cardTitle {
+  margin: 0 0 6px;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.cardBody {
+  margin: 0 0 14px;
+  color: var(--cm-ink-dim);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cm-line-strong);
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+.dotPast {
+  background: rgb(var(--acc-rgb) / 0.6);
+}
+.dotNow {
+  background: var(--acc-400);
+  transform: scale(1.25);
+}
+.cardButtons {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------------ the note after skipping */
+.notice {
+  position: fixed;
+  z-index: 1000;
+  width: 290px;
+  padding: 14px 16px;
+  border: 1px solid var(--cm-line-strong);
+  border-radius: 14px;
+  background: var(--d-popover-bg);
+  box-shadow: var(--d-popover-shadow), 0 20px 50px -20px rgba(0, 0, 0, 0.6);
+  color: var(--cm-ink);
+  font-family: var(--cm-font-body);
+  box-sizing: border-box;
+}
+.noticeTitle {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.noticeBody {
+  margin: 0 0 12px;
+  color: var(--cm-ink-dim);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------------------------ the User Guide panel */
+.scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: rgba(6, 4, 16, 0.5);
+  cursor: default;
+}
+.drawer {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100vw - 24px));
+  overflow: hidden;
+  border: 1px solid var(--cm-line-strong);
+  border-radius: 20px;
+  background: var(--d-popover-bg);
+  box-shadow: var(--d-popover-shadow), -24px 0 70px -30px rgba(0, 0, 0, 0.6);
+}
+.drawerHead {
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid var(--cm-line);
+}
+.drawerTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.drawerTitle {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--cm-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cm-ink);
+  cursor: pointer;
+}
+.iconButton:hover {
+  background: var(--d-fill-2);
+}
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--cm-line-strong);
+  border-radius: 12px;
+  background: var(--d-fill-1);
+  color: var(--cm-ink-faint);
+}
+.searchBox:focus-within {
+  border-color: var(--acc-400);
+}
+.searchBox input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--cm-ink);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.searchBox input::placeholder {
+  color: var(--cm-ink-faint);
+}
+.progressRow {
+  display: flex;
+  justify-content: space-between;
+  margin: 14px 0 6px;
+  color: var(--cm-ink-dim);
+  font-size: 0.8rem;
+}
+.progressBar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--d-fill-2);
+}
+.progressBar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--acc-400), var(--acc-600));
+  transition: width 0.4s var(--cm-ease);
+}
+.drawerBody {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 18px;
+  min-height: 0;
+  padding: 16px 18px 20px;
+  overflow-y: auto;
+}
+.groupTitle {
+  margin: 0 0 8px;
+  color: var(--cm-ink-faint);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--cm-line);
+  border-radius: 14px;
+  background: var(--d-fill-1);
+}
+.rowHighlight {
+  border-color: rgb(var(--acc-rgb) / 0.55);
+  background: rgb(var(--acc-rgb) / 0.1);
+}
+.rowText {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.rowTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.doneTag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+:root[data-theme='light'] .doneTag {
+  color: #047857;
+}
+.rowDesc {
+  color: var(--cm-ink-dim);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+.rowMeta {
+  color: var(--cm-ink-faint);
+  font-size: 0.76rem;
+}
+.faq {
+  display: grid;
+  gap: 6px;
+}
+.faqItem {
+  border: 1px solid var(--cm-line);
+  border-radius: 12px;
+  background: var(--d-fill-1);
+}
+.faqItem summary {
+  padding: 12px 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.faqItem summary::-webkit-details-marker {
+  display: none;
+}
+.faqItem summary::after {
+  content: '+';
+  float: right;
+  color: var(--cm-ink-faint);
+}
+.faqItem[open] summary::after {
+  content: '–';
+}
+.faqItem summary:focus-visible {
+  outline: 2px solid var(--acc-400);
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+.faqItem p {
+  margin: 0;
+  padding: 0 14px 14px;
+  color: var(--cm-ink-dim);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+.empty {
+  margin: 0;
+  color: var(--cm-ink-faint);
+  font-size: 0.88rem;
+}
+.drawerFoot {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--cm-line);
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--cm-ink-dim);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--acc-500);
+}
+.footLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------------ the User Guide button (top bar) */
+.guideButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--glass-edge, var(--cm-line-strong));
+  border-radius: 14px;
+  background: var(--d-fill-1);
+  color: var(--cm-ink);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.guideButton:hover {
+  border-color: var(--acc-400);
+  background: var(--d-fill-2);
+}
+.guideCompact {
+  justify-content: center;
+  width: 44px;
+  margin-left: auto;
+  padding: 0;
+}
+.pulse {
+  border-color: var(--acc-400);
+  animation: pulse 1.6s ease-out infinite;
+}
+
+/* ------------------------------------------------------------------ motion */
+.fadeIn {
+  animation: fadeIn 0.25s ease both;
+}
+.popIn {
+  animation: popIn 0.3s var(--cm-ease) both;
+}
+.modal.popIn {
+  animation-name: modalIn;
+}
+.slideIn {
+  animation: slideIn 0.36s var(--cm-ease) both;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.98);
+  }
+}
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(var(--acc-rgb) / 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgb(var(--acc-rgb) / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spot,
+  .card {
+    transition: none;
+  }
+  .fadeIn,
+  .popIn,
+  .modal.popIn,
+  .slideIn,
+  .pulse {
+    animation: none;
+  }
+}

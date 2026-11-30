@@ -128,7 +128,7 @@ export default function OverviewHome() {
         <RefreshButton onClick={reload} loading={loading} />
       </section>
 
-      <ul className={styles.stats} aria-label="At a glance">
+      <ul className={styles.stats} aria-label="At a glance" data-tour="overview-stats">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -151,7 +151,7 @@ export default function OverviewHome() {
 
       <div className={styles.columns}>
         {showSteps ? (
-          <section className={styles.card} aria-labelledby="cm-start-title">
+          <section className={styles.card} aria-labelledby="cm-start-title" data-tour="org-start">
             <header className={styles.cardHead}>
               <div>
                 <h2 id="cm-start-title" className={styles.cardTitle}>
@@ -234,7 +234,7 @@ export default function OverviewHome() {
           </section>
         )}
 
-        <section className={styles.card} aria-labelledby="cm-activity-title">
+        <section className={styles.card} aria-labelledby="cm-activity-title" data-tour="org-activity">
           <header className={styles.cardHead}>
             <div>
               <h2 id="cm-activity-title" className={styles.cardTitle}>

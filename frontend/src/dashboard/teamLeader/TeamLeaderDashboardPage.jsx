@@ -115,7 +115,7 @@ export default function TeamLeaderDashboardPage({ teamLeaderId, email }) {
       </div>
       {error && <Notice message={error.message} onRetry={reload} />}
 
-      <ul className={s.stats} aria-label="Your projects in numbers">
+      <ul className={s.stats} aria-label="Your projects in numbers" data-tour="overview-stats">
         {cards.map((c) => {
           const Icon = c.icon;
           return (
@@ -134,7 +134,7 @@ export default function TeamLeaderDashboardPage({ teamLeaderId, email }) {
         })}
       </ul>
 
-      <section className={s.panel} aria-labelledby="tl-latest-title">
+      <section className={s.panel} aria-labelledby="tl-latest-title" data-tour="tl-latest">
         <div className={s.panelHead}>
           <div>
             <h2 id="tl-latest-title" className={s.panelTitle}>

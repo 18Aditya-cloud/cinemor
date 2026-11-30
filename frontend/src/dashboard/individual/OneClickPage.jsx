@@ -409,7 +409,7 @@ function PromptView({ back, project, options, choice, onChoice, prompt, onPrompt
       <div className={s.promptCenter}>
         <CinemorOrb className={s.promptOrb} />
         <p className={s.eyebrow}>One-click generation · {project.title}</p>
-        <h1 className={s.promptTitle}>What should Cinemor create?</h1>
+        <h1 data-tour="oneclick-prompt" className={s.promptTitle}>What should Cinemor create?</h1>
         <p className={s.promptSub}>
           Describe your idea, or add any material: a story, a chapter, notes, a product sheet, slides or page photos. Cinemor picks the right kind of video, writes the script, draws every scene and films it.
         </p>
@@ -434,7 +434,7 @@ function PromptView({ back, project, options, choice, onChoice, prompt, onPrompt
           }}
         >
           {hasMaterial && (
-            <ul className={s.sourceList} aria-label="Your material">
+            <ul data-tour="oneclick-sources" className={s.sourceList} aria-label="Your material">
               {sources.map((src) => (
                 <li key={src.key} className={cx(s.scriptChip, src.state === 'error' && s.sourceBad)}>
                   <span className={s.scriptIcon} aria-hidden="true">
@@ -523,7 +523,7 @@ function PromptView({ back, project, options, choice, onChoice, prompt, onPrompt
                 onChange={(v) => onChoice({ resolution: v })}
                 items={(options.videoCaps?.[choice.videoModel]?.resolutions?.length ? options.videoCaps[choice.videoModel].resolutions : ['480p', '720p', '1080p']).map((r) => ({ value: r, label: r }))}
               />
-              <div className={s.segment} role="radiogroup" aria-label="Length">
+              <div data-tour="oneclick-length" className={s.segment} role="radiogroup" aria-label="Length">
                 {options.lengths.map((l) => (
                   <button key={l.id} type="button" role="radio" aria-checked={choice.length === l.id} title={l.about} className={cx(s.segmentItem, choice.length === l.id && s.segmentOn)} onClick={() => onChoice({ length: l.id })}>
                     {l.label}

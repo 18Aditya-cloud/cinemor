@@ -24,6 +24,7 @@ import {
   IconUsers,
   IconWrench,
 } from './ui/DashIcons.jsx';
+import AccentPicker from './AccentPicker.jsx';
 import styles from './Sidebar.module.css';
 
 // The menu. To add a page: add a line here, a route in DashboardApp.jsx, and a page file.
@@ -100,7 +101,7 @@ export default function Sidebar({ collapsed, onToggle, drawerOpen, nav = NAV, ho
 
         <div className={styles.railScroll}>
           {/* the search, only while the panel is tucked away (the panel has its own) */}
-          <button type="button" className={cx(styles.railButton, styles.railOnly)} onClick={() => setSearching(true)} aria-label="Search or jump to" aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'} onMouseEnter={showTip(searchTip)} onMouseLeave={hideTip} onFocus={showTip(searchTip)} onBlur={hideTip}>
+          <button type="button" data-tour="rail-search" className={cx(styles.railButton, styles.railOnly)} onClick={() => setSearching(true)} aria-label="Search or jump to" aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'} onMouseEnter={showTip(searchTip)} onMouseLeave={hideTip} onFocus={showTip(searchTip)} onBlur={hideTip}>
             <IconSearch width={18} height={18} aria-hidden="true" />
           </button>
           {/* every page as an icon, always: a quick way around, with the full menu in the panel beside it */}
@@ -114,6 +115,7 @@ export default function Sidebar({ collapsed, onToggle, drawerOpen, nav = NAV, ho
                     <Link
                       key={item.to}
                       to={item.to}
+                      data-tour={`rail:${item.to}`}
                       className={cx(styles.railButton, current && styles.railOn)}
                       aria-current={current ? 'page' : undefined}
                       aria-label={item.label}
@@ -135,6 +137,7 @@ export default function Sidebar({ collapsed, onToggle, drawerOpen, nav = NAV, ho
         </div>
 
         <span className={styles.railSpacer} />
+        <AccentPicker buttonClass={styles.railButton} menuClass={styles.menu} tip={showTip} hideTip={hideTip} />
         <ThemeToggle tip={showTip} hideTip={hideTip} />
         <UserMenu settingsTo={settingsTo} tip={showTip} hideTip={hideTip} />
       </div>
@@ -150,7 +153,7 @@ export default function Sidebar({ collapsed, onToggle, drawerOpen, nav = NAV, ho
           </span>
         </div>
 
-        <button type="button" className={styles.search} onClick={() => setSearching(true)} aria-label="Search or jump to" aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'}>
+        <button type="button" data-tour="search" className={styles.search} onClick={() => setSearching(true)} aria-label="Search or jump to" aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'}>
           <IconSearch width={16} height={16} aria-hidden="true" />
           <span className={styles.searchText}>Search or jump to…</span>
           <kbd className={styles.kbd}>{mac ? '⌘ K' : 'Ctrl K'}</kbd>
@@ -164,7 +167,7 @@ export default function Sidebar({ collapsed, onToggle, drawerOpen, nav = NAV, ho
                 const Icon = item.icon;
                 const current = isCurrent(item);
                 return (
-                  <Link key={item.to} to={item.to} className={cx(styles.link, current && styles.active)} aria-current={current ? 'page' : undefined}>
+                  <Link key={item.to} to={item.to} data-tour={`nav:${item.to}`} className={cx(styles.link, current && styles.active)} aria-current={current ? 'page' : undefined}>
                     <span className={styles.linkIcon} aria-hidden="true">
                       <Icon width={17} height={17} />
                     </span>

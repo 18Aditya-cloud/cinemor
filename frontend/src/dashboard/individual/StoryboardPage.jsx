@@ -221,7 +221,7 @@ function Board({ projectId, storyId, onSaved }) {
 
   if (!record) {
     return (
-      <section className={s.start} aria-labelledby="sb-start">
+      <section data-tour="storyboard-start" className={s.start} aria-labelledby="sb-start">
         <span className={s.startIcon} aria-hidden="true">
           <IconStoryboardSpark width={26} height={26} />
         </span>
@@ -255,7 +255,7 @@ function Board({ projectId, storyId, onSaved }) {
 
   return (
     <>
-      <section className={s.boardHead} aria-label="Storyboard">
+      <section data-tour="storyboard-head" className={s.boardHead} aria-label="Storyboard">
         <div className={s.boardTitleRow}>
           <div className={s.boardTitles}>
             <h2 className={s.boardTitle}>{meta.title || story.title}</h2>
@@ -316,7 +316,7 @@ function Board({ projectId, storyId, onSaved }) {
         </ul>
       </section>
 
-      <div ref={tabsRef} className={s.tabs} role="tablist" aria-label="Storyboard parts">
+      <div data-tour="storyboard-tabs" ref={tabsRef} className={s.tabs} role="tablist" aria-label="Storyboard parts">
         {[
           ['overview', 'Overview'],
           ['characters', 'Characters'],

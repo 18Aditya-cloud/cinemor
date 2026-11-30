@@ -1,121 +1,136 @@
-.picker {
-  position: fixed;
-  right: 26px;
-  bottom: 26px;
-  z-index: 40;
-  width: 48px;
-  height: 48px;
-}
-
-/* the round button: the current colour, with a glassy ring */
-.trigger {
+/*
+ * Appearance on the sidebar rail (AccentPicker.jsx). The rail button and the menu's frame come from the sidebar
+ * (Sidebar.module.css: .railButton and .menu, which also sets the menu's dark colours); this file styles what is
+ * inside them.
+ */
+.wrap {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border: 2px solid rgba(255, 255, 255, 0.75);
+}
+
+/* the rail button shows the colour in use: a small dot with a thin ring */
+.dot {
+  display: block;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.35), transparent 55%), var(--c);
-  color: #fff;
+  background: var(--c);
   box-shadow:
-    0 12px 28px -10px var(--c),
-    0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent);
-  cursor: pointer;
-  transition: transform 0.35s var(--cm-ease), background-color 0.5s ease, box-shadow 0.5s ease;
-}
-.trigger:hover {
-  transform: scale(1.06);
-}
-.open .trigger {
-  transform: rotate(-30deg);
-}
-.trigger:focus-visible,
-.swatch:focus-visible {
-  outline: 2px solid var(--cm-ink);
-  outline-offset: 3px;
+    0 0 0 2px rgba(255, 255, 255, 0.85),
+    0 0 0 3px rgba(0, 0, 0, 0.18);
+  transition: background-color 0.4s ease;
 }
 
-/* "Change the colours", to the left of the button on hover (not while the colours are out) */
-.tip {
-  position: absolute;
-  right: calc(100% + 12px);
-  top: 50%;
-  padding: 6px 11px;
-  border-radius: 9px;
-  background: var(--d-popover-bg);
-  box-shadow: var(--d-popover-shadow);
+.menu {
+  width: 236px;
+  padding: 12px;
+}
+.heading {
+  margin: 2px 4px 10px;
   color: var(--cm-ink);
-  font-size: 0.76rem;
+  font-size: 0.88rem;
   font-weight: 600;
-  white-space: nowrap;
-  opacity: 0;
-  transform: translate(6px, -50%);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  pointer-events: none;
 }
-.trigger:hover .tip {
-  opacity: 1;
-  transform: translate(0, -50%);
+.label {
+  margin: 12px 4px 6px;
+  color: var(--cm-ink-faint);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
-.open .tip {
-  display: none;
+.heading + .label {
+  margin-top: 0;
 }
 
-/* the palettes, tucked behind the button until it opens, then fanned out in a quarter circle */
-.fan {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+/* Dark / Light */
+.segment {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--cm-line);
+  border-radius: 10px;
+  background: var(--d-fill-1);
+}
+.segItem {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--cm-ink-dim);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.segItem:hover {
+  color: var(--cm-ink);
+}
+.segOn {
+  background: var(--d-fill-3);
+  color: var(--cm-ink);
+}
+
+/* the accent colours, one per row with its name */
+.list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cm-ink);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.option:hover {
+  background: var(--d-fill-2);
+}
+.optionOn {
+  background: var(--d-accent-fill-2);
 }
 .swatch {
-  position: absolute;
-  top: 7px;
-  left: 7px;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 2px solid rgba(255, 255, 255, 0.85);
+  flex: none;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.4), transparent 55%), var(--c);
-  box-shadow: 0 8px 18px -8px var(--c);
-  opacity: 0;
-  transform: translate(0, 0) scale(0.4);
-  transition:
-    transform 0.4s var(--cm-ease) var(--d),
-    opacity 0.25s ease var(--d);
-  cursor: pointer;
+  background: var(--c);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
-.open .fan {
-  pointer-events: auto;
+.name {
+  flex: 1;
 }
-.open .swatch {
-  opacity: 1;
-  transform: translate(var(--x), var(--y)) scale(1);
-}
-.open .swatch:hover {
-  transform: translate(var(--x), var(--y)) scale(1.14);
-  transition-delay: 0s;
-}
-/* the colour in use: a ring around it */
-.on {
-  box-shadow:
-    0 0 0 3px var(--cm-void),
-    0 0 0 5px var(--c);
+.check {
+  flex: none;
+  color: var(--cm-ink);
 }
 
-@media (max-width: 960px) {
-  .picker {
-    right: 16px;
-    bottom: 16px;
-  }
+.segItem:focus-visible,
+.option:focus-visible {
+  outline: 2px solid var(--cm-violet-hi);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trigger,
-  .swatch,
-  .tip {
+  .dot,
+  .segItem,
+  .option {
     transition: none;
   }
 }

@@ -175,7 +175,7 @@ export default function EmployeeOverviewPage({ email }) {
       </div>
       {error && <Notice message={error.message} onRetry={reload} />}
 
-      <ul className={x.stats} aria-label="Your work in numbers">
+      <ul className={x.stats} aria-label="Your work in numbers" data-tour="overview-stats">
         {stats.map((st) => {
           const Icon = st.icon;
           return (
@@ -194,7 +194,7 @@ export default function EmployeeOverviewPage({ email }) {
       </ul>
 
       <div className={x.grid}>
-        <section className={x.card} aria-labelledby="emp-next">
+        <section className={x.card} aria-labelledby="emp-next" data-tour="emp-next">
           <div className={x.cardHead}>
             <h2 id="emp-next" className={x.cardTitle}>
               Up next
@@ -254,7 +254,7 @@ export default function EmployeeOverviewPage({ email }) {
           )}
         </section>
 
-        <section className={x.card} aria-labelledby="emp-sent">
+        <section className={x.card} aria-labelledby="emp-sent" data-tour="emp-sent">
           <div className={x.cardHead}>
             <h2 id="emp-sent" className={x.cardTitle}>
               Your work in review

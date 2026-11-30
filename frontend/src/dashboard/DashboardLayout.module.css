@@ -43,6 +43,8 @@
   box-shadow:
     inset 0 1px 0 var(--glass-top),
     0 30px 80px -40px rgb(var(--acc-deep-rgb) / 0.5);
+  /* follows the menu panel as it slides open or shut (Sidebar.module.css) */
+  transition: border-radius 0.42s var(--cm-ease);
 }
 /* with the menu panel tucked away, the sheet stands on its own */
 .collapsed .column {
@@ -86,12 +88,19 @@
 .crumbLink:hover {
   color: var(--cm-violet-hi);
 }
-.workspace {
+.topRight {
   display: flex;
   flex: none;
   align-items: center;
   gap: 10px;
-  max-width: 50%;
+  max-width: 60%;
+}
+.workspace {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
   padding: 6px 14px 6px 6px;
   border: 1px solid var(--glass-edge);
   border-radius: 14px;

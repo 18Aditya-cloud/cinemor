@@ -137,7 +137,7 @@ export default function TeamLeaderProjectPage({ teamLeaderId, projectId }) {
             Created {shortDate(project.createdAt)} · Updated {shortDate(project.updatedAt)}
           </p>
         </div>
-        <div className={t.status} role="group" aria-label="Project status">
+        <div data-tour="tl-status" className={t.status} role="group" aria-label="Project status">
           {ORDER.map((to) => {
             const on = project.lifecycle === to;
             const can = moves.includes(to);
@@ -163,7 +163,7 @@ export default function TeamLeaderProjectPage({ teamLeaderId, projectId }) {
       </div>
       {!open && <p className={tl.finished}>This project is {state.label.toLowerCase()}. Its status and team can no longer change.</p>}
 
-      <div className={t.tabs} role="tablist" aria-label="Project sections">
+      <div data-tour="tl-tabs" className={t.tabs} role="tablist" aria-label="Project sections">
         {TABS.map((id) => (
           <button key={id} type="button" role="tab" id={`tl-tab-${id}`} aria-selected={tab === id} aria-controls={`tl-panel-${id}`} className={cx(t.tab, tab === id && t.tabOn)} onClick={() => setTab(id)}>
             {tabLabel[id]}

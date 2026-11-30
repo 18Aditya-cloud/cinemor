@@ -265,7 +265,7 @@ export default function ProjectPage({ projectId }) {
           <h1 className={x.bannerTitle}>{project.title}</h1>
           <p className={x.bannerLead}>{project.description || 'No description yet. Use Edit to add one.'}</p>
         </div>
-        <div className={x.statusSwitch} role="group" aria-label="Project status">
+        <div data-tour="project-status" className={x.statusSwitch} role="group" aria-label="Project status">
           {Object.entries(PROJECT_STATUSES).map(([id, st]) => {
             const on = project.status === id;
             return (
@@ -289,7 +289,7 @@ export default function ProjectPage({ projectId }) {
       <div className={x.layout}>
         <div className={x.main}>
           {/* ------------------------------------------------------------------ how to build */}
-          <div className={x.buildRow} role="group" aria-label="How do you want to build?">
+          <div data-tour="project-build" className={x.buildRow} role="group" aria-label="How do you want to build?">
             {BUILD_OPTIONS.map((option) => {
               const on = mode === option.id;
               return (
@@ -309,7 +309,7 @@ export default function ProjectPage({ projectId }) {
           {!mode && <p className={x.hint}>Choose how you want to build this project. You can switch at any time.</p>}
 
           {mode === 'layers' && (
-            <section aria-labelledby="ind-line">
+            <section data-tour="project-line" aria-labelledby="ind-line">
               <div className={x.sectionHead}>
                 <h2 id="ind-line" className={x.sectionTitle}>
                   Your production line
@@ -340,7 +340,7 @@ export default function ProjectPage({ projectId }) {
           )}
 
           {/* ------------------------------------------------------------------ stories */}
-          <section className={cx(x.card, x.stories)} aria-labelledby="ind-stories">
+          <section data-tour="project-stories" className={cx(x.card, x.stories)} aria-labelledby="ind-stories">
             <div className={x.sectionHead}>
               <h2 id="ind-stories" className={x.sectionTitle}>
                 Stories
@@ -390,7 +390,7 @@ export default function ProjectPage({ projectId }) {
         </div>
 
         {/* ------------------------------------------------------------------ the side */}
-        <aside className={x.side} aria-label="Project timeline and progress">
+        <aside data-tour="project-side" className={x.side} aria-label="Project timeline and progress">
           <Timeline project={project} client={client} />
           <section className={cx(x.card, x.sideCard)} aria-labelledby="ind-progress">
             <h2 id="ind-progress" className={x.cardTitle}>

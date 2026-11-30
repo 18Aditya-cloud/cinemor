@@ -252,7 +252,7 @@ function Workspace({ tool, onSubmit, controls, canvas }) {
         <Hero tool={tool} />
         <ToolTabs current={tool} />
       </header>
-      <form className={q.panel} onSubmit={onSubmit} noValidate aria-label={`${tool.hero} settings`}>
+      <form data-tour="qc-panel" className={q.panel} onSubmit={onSubmit} noValidate aria-label={`${tool.hero} settings`}>
         {controls}
       </form>
       {canvas}
@@ -263,7 +263,7 @@ function Workspace({ tool, onSubmit, controls, canvas }) {
 /** The seven tools, each with its icon, to move between them. */
 function ToolTabs({ current }) {
   return (
-    <nav className={q.seg} aria-label="Quick Create tools">
+    <nav data-tour="qc-tools" className={q.seg} aria-label="Quick Create tools">
       {TOOLS.map((t) => {
         const on = t.slug === current.slug;
         return (
@@ -403,7 +403,7 @@ function useSelection(onDeleted) {
 
 function Canvas({ tool, title, count, sel, allIds = [], children, extra }) {
   return (
-    <section className={q.canvas} aria-label={title}>
+    <section data-tour="qc-canvas" className={q.canvas} aria-label={title}>
       <div className={q.toolbar}>
         <span className={q.canvasTitle}>
           <tool.icon width={15} height={15} aria-hidden="true" />
